@@ -1,3 +1,6 @@
+
+## Bioenergetics model for foraging African penguins ##
+
 require(jagsUI) # wrapper to r2jags
 require(MCMCvis) # for the whisker plot
 require(HDInterval) # for highest posterior density intervals
