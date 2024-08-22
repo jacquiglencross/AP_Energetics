@@ -1,0 +1,392 @@
+require(jagsUI) # wrapper to r2jags
+require(MCMCvis) # for the whisker plot
+require(HDInterval) # for highest posterior density intervals
+require(EnvStats) # For truncated normal distribution
+setwd("~/Library/CloudStorage/OneDrive-UniversityofExeter/Main_File_Store/PDRAs and Students/PhD/Jacqui Glenncross/Energetics Model")
+
+pe_dat <- read.csv('df_energetics.csv', header=T)
+head(pe_dat)
+
+# Function to translate mean and sd of rates 
+#  into parameters of beta distributions
+beta.parameters <- function(x, sd.x){
+  u <- x*(1-x)/sd.x^2-1
+  alpha <- x*u
+  beta <- (1-x)*u
+  return(list(alpha = alpha, beta = beta))
+}
+##############################################
+
+###############################
+### Penguin - Input values: ###
+###############################
+
+### Penguin Daily Energy Expenditures (in kj/day/kg) ###
+# From Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
+m.FMR.s = pe_dat$FMRSea[1]
+m.FMR.l = pe_dat$FMRLand[1]
+sd.FMR.s = pe_dat$FMRSea[2] # Note, these are SE from a regression with a sample size of 8
+sd.FMR.l = pe_dat$FMRLand[2] # Note, these are SE from a regression with a sample size of 8
+shape.FMR.l = ((m.FMR.l)^2/(sd.FMR.l)^2)
+rate.FMR.l =  m.FMR.l/(sd.FMR.l)^2
+shape.FMR.s = ((m.FMR.s)^2/(sd.FMR.s)^2)
+rate.FMR.s =  m.FMR.s/(sd.FMR.s)^2
+
+# African Penguins mass-specific RMR in water from Wilson et al. 2018, based on Nagy et al. 1984
+# 11.3 in Watts (for kJ, multiply by time in seconds and divide by 1000)
+RMR.w = 11.3
+
+### Penguin Mass (in kg) ###
+# From all GPS/TDR/Camera deployments - 2008 to 2019, 2022 to 2024
+# N = 478 birds weighed
+m.pm = pe_dat$PengMass[1]
+sd.pm = pe_dat$PengMass[2]
+
+### Assimilation efficiency (proportion) ###
+# mean and sd based on one value for adults from Nagy et al. 1984 
+# five values for growing chicks (0.736 to 0.793) from Table 2 of Cooper 1984
+m.ae = pe_dat$AssEff[1]
+sd.ae = pe_dat$AssEff[2]
+a.ae = beta.parameters(m.ae,sd.ae)$alpha
+b.ae = beta.parameters(m.ae,sd.ae)$beta
+###
+
+### Penguin Trip Duration (time at sea in minutes) ###
+# Gamma distributed - based on GPS (global positioning system) data from 
+# Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
+# Excluding n = 7 birds that foraged for more than 48 hrs
+# N = 262 complete foraging trips.
+m.td = pe_dat$TripDur[1]
+sd.td = pe_dat$TripDur[2]
+min.td = pe_dat$TripDur[3]
+max.td = pe_dat$TripDur[4]
+shape.td = ((m.td)^2/(sd.td)^2)
+rate.td =  m.td/(sd.td)^2
+
+### Penguin travel speeds at sea ###
+# Derived from the speeds of travel (in m/sec) from GPS data up to the first foraging or search dive
+# on each trip for TDR (time-depth recorder) and GPS data from 
+# Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
+# N = 222 foraging trips.
+# Gamma distributed
+m.V = pe_dat$SpeedTravel[1]
+sd.V = pe_dat$SpeedTravel[2]
+shape.V = ((m.V)^2/(sd.V)^2)
+rate.V =  m.V/(sd.V)^2
+
+### Foraging success rate ###
+# Probability that a prey capture attempt is successful
+# based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
+# N = 10 camera deployments
+m.fs = pe_dat$ForageSucc[1]
+sd.fs = pe_dat$ForageSucc[2]
+a.fs = beta.parameters(m.fs,sd.fs)$alpha
+b.fs = beta.parameters(m.fs,sd.fs)$beta
+###
+
+### No. of prey capture attempts per dive ###
+# Assume Gamma distributed, so will derive
+# parameters to specify a gamma prior using 
+# the parameterization gamma(shape,rate): 
+# shape = mean^2/sd^2, rate = mean/sd^2 (Kruschke 2015)
+
+# This number differs between when targeting shoals/aggregations (s)
+# and when targeting individual (i) fish
+m.pc.s = pe_dat$PreyCapShoal[1]
+sd.pc.s = pe_dat$PreyCapShoal[2]
+shape.pc.s = ((m.pc.s)^2/(sd.pc.s)^2)
+rate.pc.s =  m.pc.s/(sd.pc.s)^2
+
+m.pc.i = pe_dat$PreyCapInd[1]
+sd.pc.i = pe_dat$PreyCapInd[2]
+shape.pc.i = ((m.pc.i)^2/(sd.pc.i)^2)
+rate.pc.i = m.pc.i/(sd.pc.i)^2
+
+
+### Probability of encountering shoals/aggregation ###
+# This is the proportion of interactions with fish (foraging dives where fish are present)
+# in the camera data in which the fish were in shoals/aggregations (rather than individuals)
+# based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
+# N = 19 camera deployments
+m.pes = pe_dat$PropDivesShoals[1]
+sd.pes = pe_dat$PropDivesShoals[2]
+a.pes = beta.parameters(m.pes,sd.pes)$alpha
+b.pes = beta.parameters(m.pes,sd.pes)$beta
+###
+
+### Number of foraging dives per foraging trip ###
+# Gamma distributed - based on TDR (time-depth recorder) data from 
+# Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
+# N = 399 foraging trips.
+
+m.fd = pe_dat$NumForageDives[1]
+sd.fd = pe_dat$NumForageDives[2]
+shape.fd = ((m.fd)^2/(sd.fd)^2)
+rate.fd = m.fd/(sd.fd)^2
+
+### Proportion of foraging dives that encounter prey ###
+# Proportion of U-shaped (foraging dives) that also contain wiggles (indices of foraging behaviour)
+# (wiggles here follow the definition in Campbell et al. 2019)
+# Based on TDR (time-depth recorder) data from 
+# Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
+# N = 398 foraging trips.
+# Passed to JAGS for use in a binomial distribution with n = number of foraging dives on each iteration
+m.dep = pe_dat$PropDivesEncPrey[1]
+
+### Proportion of time at sea in different behaviours ###
+# Here we assume the proportion of time spent in forage dives is the main
+# driver of all other behaviours. So, time spent in forage dives is the 
+# variable that is stochastic. The other variables are derived as the proportion 
+# of time left over, in accordance with the spilts recorded in the TDR data
+# Based on TDR (time-depth recorder) and GPS data from 
+# Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
+# N = 212 foraging trips.
+m.ptfd = pe_dat$PropTimeForageDives[1]
+sd.ptfd = pe_dat$PropTimeForageDives[2]
+a.ptfd = beta.parameters(m.ptfd,sd.ptfd)$alpha
+b.ptfd = beta.parameters(m.ptfd,sd.ptfd)$beta
+# Input values to derive the other proportions 
+m.ptrs = pe_dat$PropTimeSurface[1]
+m.ptt = pe_dat$PropTimeTravel[1]
+m.ptsd = pe_dat$PropTimeSearchDives[1]
+m.p.not.fd = m.ptrs+m.ptt+m.ptsd
+
+
+############################
+### Fish - Input values: ###
+############################
+# calorific content of anchovy
+m.AEC = pe_dat$AnchEnergeticCont[1]
+sd.AEC = pe_dat$AnchEnergeticCont[2]
+min.AEC = pe_dat$AnchEnergeticCont[3]
+max.AEC = pe_dat$AnchEnergeticCont[4]
+
+# anchovy length (in mm) data (based on anchovy in penguin diet)
+# to be converted to mass data in the model using a length-weight relationship
+# (6*10^-6) * L^2.992 from Randall and Randall 1986, Biological Conservation
+m.AL = 96   # Based on the mid point of the size range in Randall and Randall 1986
+min.AL = 23  # from Randall and Randall 1986, Biological Conservation
+max.AL = 169 # from Randall and Randall 1986, Biological Conservation
+sd.AL <- (((max.AL-m.AL)/4)+((m.AL-min.AL)/4))/2 # # derive the variance based on the central limit theorm
+
+# calorific content of sardine
+m.SEC = pe_dat$SardEnergeticCont[1]
+sd.SEC = pe_dat$SardEnergeticCont[2]
+min.SEC = pe_dat$SardEnergeticCont[3]
+max.SEC = pe_dat$SardEnergeticCont[4]
+
+# sardine length (in mm) data (based on sardine in penguin diet)
+# to be converted to mass data in the model using a length-weight relationship
+# (3*10^-6) * L^3.161 from Randall and Randall 1986
+m.SL = 132.5  # Based on the mid point of the size range in Randall and Randall 1986
+min.SL = 43  # from Randall and Randall 1986
+max.SL = 222 # from Randall and Randall 1986
+sd.SL <- (((max.SL-m.SL)/4)+((m.SL-min.SL)/4))/2 # # derive the variance based on the central limit theorm
+
+# Ratio of anchovy to sardine in the diet
+# based on 1989 to 2009 diet sampling at Robben Island, Sherley et al. 2013
+# Assumes that sardine + anchovy = 100% of the diet.
+m.APD = 0.9591
+sd.APD = 0.0450
+a.APD = beta.parameters(m.APD,sd.APD)$alpha
+b.APD = beta.parameters(m.APD,sd.APD)$beta
+
+############################
+### Time - Input values: ###
+############################
+d.sec = 86400 #(24*3600) # day length in seconds
+two.d.min = 2880 
+############################
+### Pass data to JAGS:   ###
+############################
+jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
+                 shape.pc.i=shape.pc.i, rate.pc.i=rate.pc.i,
+                 shape.pc.s=shape.pc.s, rate.pc.s=rate.pc.s,
+                 shape.td=shape.td, rate.td=rate.td,
+                 min.td=min.td,max.td=max.td,
+                 a.pes=a.pes, b.pes=b.pes,
+                 a.fs=a.fs, b.fs=b.fs,
+                 m.AEC=m.AEC, sd.AEC=sd.AEC,
+                 min.AEC=min.AEC, max.AEC=max.AEC,
+                 m.AL = m.AL, sd.AL = sd.AL,
+                 max.AL = max.AL, min.AL = min.AL,
+                 m.SEC=m.SEC, sd.SEC=sd.SEC,
+                 min.SEC=min.SEC, max.SEC=max.SEC,
+                 m.SL = m.SL, sd.SL = sd.SL,
+                 max.SL = max.SL, min.SL = min.SL,
+                 m.APD=m.APD,sd.APD=sd.APD, a.APD=a.APD,b.APD=b.APD,
+                 a.ae=a.ae, b.ae=b.ae,m.dep=m.dep,
+                 RMR.w = RMR.w,FMR.s=m.FMR.s,FMR.l=m.FMR.l,
+                 shape.FMR.s=shape.FMR.s,shape.FMR.l=shape.FMR.l,
+                 rate.FMR.s=rate.FMR.s,rate.FMR.l=rate.FMR.l,
+                 shape.V = shape.V, rate.V = rate.V,
+                 m.pm = m.pm, sd.pm = sd.pm,
+                 m.ptfd = m.ptfd, sd.ptfd = sd.ptfd,
+                 a.ptfd = a.ptfd, b.ptfd = b.ptfd, m.ptrs = m.ptrs,
+                 m.ptt = m.ptt, m.ptsd = m.ptsd, m.p.not.fd = m.p.not.fd,
+                 d.sec=d.sec, two.d.min=two.d.min) # close jags.data
+
+
+
+# JAGS model:
+
+cat("
+    model { 
+    
+############ Priors for Penguin Time energy budget ###########    
+FMR.l ~ dgamma(shape.FMR.l, rate.FMR.l) # Informative prior for the daily energy expenditure on land per kg
+FD ~ dgamma(shape.fd, rate.fd) # Informative prior for the number of foraging dives per foraging trip
+PES ~ dbeta(a.pes, b.pes) # Informative prior for the probability of a prey encounter being a shoal
+PCS ~ dgamma(shape.pc.s, rate.pc.s) # Informative prior for number of prey captures on shoals/dive
+PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captures on indivdual fish/dive
+FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
+TD ~ dgamma(shape.td, rate.td)T(min.td,(2*(d.sec/60))) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
+p.pm <- 1/pow(sd.pm,2)
+PTFD ~ dbeta(a.ptfd, b.ptfd) # Informative prior for proportion of time at sea spent in forage dives
+V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
+
+############ Priors for Fish energy parameters ########### 
+# Anchovy
+AEC ~ dnorm(m.AEC,p.AEC)T(min.AEC,max.AEC)
+p.AEC <- 1/pow(sd.AEC,2)
+AL ~ dnorm(m.AL,p.AL)T(min.AL,max.AL)
+p.AL <- 1/pow(sd.AL,2)
+# Sardine
+SEC ~ dnorm(m.SEC,p.SEC)T(min.SEC,max.SEC)
+p.SEC <- 1/pow(sd.SEC,2)
+SL ~ dnorm(m.SL,p.SL)T(min.SL,max.SL)
+p.SL <- 1/pow(sd.SL,2)
+# Assimilation efficency (assumed the same for sardine and anchovy)
+AE ~ dbeta(a.ae, b.ae)
+# Proportion of anchovy in the diet
+APD ~ dbeta(a.APD, b.APD)
+
+############ Convert fish length info to mass distribution ############
+AM <- (6*10^-6) * AL^2.992
+SM <- (3*10^-6) * SL^3.161
+############ Model Likelihood ############
+
+## Energy In: 
+  # Energy assimilated per anchovy caught (AAE)
+    AAE = (AEC * AM * AE)
+  # Energy assimilated per sardine caught (SAE)
+    SAE = (SEC * SM * AE)
+  # Energy assimilated per fish caught
+    FAE = (SAE * (1-APD)) + (AAE * APD)
+    
+  # Number of foraging dives that encounter prey
+    FDEP ~ dbin(m.dep, round(mean(FD)))
+    
+  # Number anchovy caught when foraging in shoals
+    shoals.A = ((FDEP) * (PES * PCS) * FS)
+  
+  # Number anchovy caught when foraging on indivduals
+    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+  
+  # Total Fish Caught (number)
+    TFC = shoals.A + indfish.A
+  
+  # Total Energy in (kj)
+    TEI = TFC * FAE
+         
+## Energy Out (in Kj)
+    # Resting in the colony (time spent attending chicks in a 48 hour period)
+    RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
+    
+    # Resting on the sea surface 
+    ROS = ((TD*60)*(1-PTFD)*(m.ptrs/m.p.not.fd)*(RMR.w*PM))/1000
+    
+    # Energy costs of travelling at sea
+    # Based on estimations for power to swim underwater as a function of speed (v) 
+    # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
+    # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
+    # v is based on travel speeds from GPS data (see above)
+    TAS = ((TD*60)*(1-PTFD)*(m.ptt/m.p.not.fd)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    
+    # Energy costs of foraging
+    
+    # Energy costs of search dives
+    ### This needs updating
+    ESD = ((TD*60)*(1-PTFD)*(m.ptsd/m.p.not.fd)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    
+    # Energy costs of forage dives
+    ### This needs updating 
+    EFD = ((TD*60)*(PTFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+   
+    # Total Energy expended 
+    TEE = RIC + ROS + TAS + ESD + EFD
+
+## Energy Balance (in Kj)
+    E.Balance = TEI - TEE
+
+################################################ 
+  
+    } # end model
+    ",file ="AP_FE_Basic.jags")
+
+
+inits <- function() list(
+PES = rbeta(n=1,shape1=jags.data$a.pes, shape2=jags.data$b.pes), 
+FS = rbeta(n=1,shape1=jags.data$a.fs, shape2=jags.data$b.fs),
+AE = rbeta(n=1,shape1=jags.data$a.ae, shape2=jags.data$b.ae),
+PCS = rgamma(n=1,jags.data$shape.pc.s, jags.data$rate.pc.s),
+PCI = rgamma(n=1,jags.data$shape.pc.i, jags.data$rate.pc.i), 
+FD = rgamma(n=1,jags.data$shape.fd, jags.data$rate.fd), 
+TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
+AEC = rnormTrunc(n=1, mean = m.AEC, sd = sd.AEC, min = min.AEC, max = max.AEC),
+AL = rnormTrunc(n=1, mean = m.AL, sd = sd.AL, min = min.AL, max = max.AL),
+SEC = rnormTrunc(n=1, mean = m.SEC, sd = sd.SEC, min = min.SEC, max = max.SEC),
+SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL)
+
+) 
+
+parameters <- c("E.Balance","E.Balance2","TEI", "TEE","TEE2")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
+
+# MCMC settings
+ni <- 250000
+nt <- 1
+nb <- 50000
+nc <- 4
+
+# Call JAGS from R
+mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
+
+print(mod, 5)
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
+hist(mod$sims.list$ROS)
+
+(length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
+
+
+# Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
+# Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
+  # Energy cost for a 48 hrs period:
+  # Where energy expenditure on land (from DLW) was 361.6 kj/day/kg
+  # and energy expenditure at sea was 1491.2 kj/day/kg
+   a = (1491.2*2.742*(m.td*60)/d.sec) # energy while at sea
+   b = (361.6*2.742)*(1+(1-((m.td*60)/d.sec))) # energy while on land
+   a+b
+   # 3874.5 kJ
+
+# Simple calculation based on values in Wilson et al. 2018 (https://doi.org/10.1016/j.cub.2018.10.034)
+  # Energy cost for a 48 hrs period:
+  # where RMR on land = 14.5 W, RMR at sea = 11.3 W per kg and cost of foraging - 44 W
+      c = (11.3*2.742)*((m.td*60)/1000)*0.32 # energy while resting at sea (0.32 is prop. time at surface in our GPS data)
+      d = (44)*((m.td*60)/1000)*(1-0.32) # energy while foraging at sea
+      e = ((14.5 * ((2*d.sec)-(m.td*60)))/1000) # energy while on land
+      c+d+e
+    # 3842.4 kJ      
+
+# Simple calculation based on values in Nagy et al. 1984 (https://www.jstor.org/stable/1939143)
+  # Energy cost for a 48 hrs period:
+  # where RMR on land = 14.4 W, FMR at sea = 33.8 W
+    ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
+  # 3511.9 kJ
+    
+      
+      
+      
+      
+      
+      
