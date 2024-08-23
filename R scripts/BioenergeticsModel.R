@@ -1,10 +1,12 @@
 
 ## Bioenergetics model for foraging African penguins ##
 
-require(jagsUI) # wrapper to r2jags
-require(MCMCvis) # for the whisker plot
-require(HDInterval) # for highest posterior density intervals
-require(EnvStats) # For truncated normal distribution
+
+pacman::p_load(jagsUI, # wrapper to r2jags
+               MCMCvis, # for the whisker plot
+               HDInterval, # for highest posterior density intervals
+               EnvStats) # For truncated normal distribution
+
 setwd("~/Library/CloudStorage/OneDrive-UniversityofExeter/Main_File_Store/PDRAs and Students/PhD/Jacqui Glenncross/Energetics Model")
 
 pe_dat <- read.csv('df_energetics.csv', header=T)
@@ -93,6 +95,11 @@ b.fs = beta.parameters(m.fs,sd.fs)$beta
 # the parameterization gamma(shape,rate): 
 # shape = mean^2/sd^2, rate = mean/sd^2 (Kruschke 2015)
 
+# based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
+# N = 10 camera deployments (for shoals)
+# N = 12 camera deployments (for individual fish)
+
+
 # This number differs between when targeting shoals/aggregations (s)
 # and when targeting individual (i) fish
 m.pc.s = pe_dat$PreyCapShoal[1]
@@ -110,7 +117,7 @@ rate.pc.i = m.pc.i/(sd.pc.i)^2
 # This is the proportion of interactions with fish (foraging dives where fish are present)
 # in the camera data in which the fish were in shoals/aggregations (rather than individuals)
 # based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
-# N = 19 camera deployments
+# N = 10 camera deployments
 m.pes = pe_dat$PropDivesShoals[1]
 sd.pes = pe_dat$PropDivesShoals[2]
 a.pes = beta.parameters(m.pes,sd.pes)$alpha
@@ -120,7 +127,7 @@ b.pes = beta.parameters(m.pes,sd.pes)$beta
 ### Number of foraging dives per foraging trip ###
 # Gamma distributed - based on TDR (time-depth recorder) data from 
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
-# N = 399 foraging trips.
+# N = 397 foraging trips.
 
 m.fd = pe_dat$NumForageDives[1]
 sd.fd = pe_dat$NumForageDives[2]
