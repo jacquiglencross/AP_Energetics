@@ -8,8 +8,9 @@ pacman::p_load(jagsUI, # wrapper to r2jags
                EnvStats) # For truncated normal distribution
 conflicted::conflict_prefer("predict","stats")
 
-setwd("~/Library/CloudStorage/OneDrive-UniversityofExeter/Main_File_Store/PDRAs and Students/PhD/Jacqui Glenncross/Energetics Model")
-setwd("~/PhD/Github PhD chapters/AP_Energetics/Data/")
+setwd("Data/")
+
+
 pe_dat <- read.csv('df_energetics.csv', header = T)
 dd_dat <- read.csv('dive_data.csv', header = T)
 head(pe_dat)
@@ -97,12 +98,9 @@ b.fs = beta.parameters(m.fs,sd.fs)$beta
 # parameters to specify a gamma prior using 
 # the parameterization gamma(shape,rate): 
 # shape = mean^2/sd^2, rate = mean/sd^2 (Kruschke 2015)
-
 # based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
 # N = 10 camera deployments (for shoals)
 # N = 12 camera deployments (for individual fish)
-
-
 # This number differs between when targeting shoals/aggregations (s)
 # and when targeting individual (i) fish
 m.pc.s = pe_dat$PreyCapShoal[1]
@@ -131,7 +129,6 @@ b.pes = beta.parameters(m.pes,sd.pes)$beta
 # Gamma distributed - based on TDR (time-depth recorder) data from 
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # N = 397 foraging trips.
-
 m.fd = pe_dat$NumForageDives[1]
 sd.fd = pe_dat$NumForageDives[2]
 shape.fd = ((m.fd)^2/(sd.fd)^2)
@@ -161,8 +158,11 @@ b.ptad = beta.parameters(m.ptad,sd.ptad)$beta
 
 m.pfd = pe_dat$PropForageDives[1] # Proportion of all dives which are classed as forage (U-shaped) dives
 sd.pfd = pe_dat$PropForageDives[2]
+min.pfd = pe_dat$PropForageDives[3]
+max.pfd = pe_dat$PropForageDives[4]
 a.pfd = beta.parameters(m.pfd,sd.pfd)$alpha
 b.pfd = beta.parameters(m.pfd,sd.pfd)$beta
+
 
 m.nad = pe_dat$NumDives[1] # Number of all dives
 sd.nad = pe_dat$NumDives[2]
@@ -177,6 +177,9 @@ m.p.not.d = m.ptrs+m.ptt
 
 # model
 mod1 <- lm(NFD ~ TFT, data = dd_dat)
+plot(dd_dat$NFD ~ dd_dat$TFT)
+abline(mod1)
+hist(resid(mod1))
 summary(mod1)
 
 ### Dive parameters for search and forage dives ###
@@ -289,7 +292,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  shape.V = shape.V, rate.V = rate.V,
                  m.pm = m.pm, sd.pm = sd.pm,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
-                 a.pfd = a.pfd, b.pfd = b.pfd,
+                 a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,
                  m.ptrs = m.ptrs,
                  m.ptt = m.ptt, m.p.not.d = m.p.not.d,
                  shape.nad = shape.nad, rate.nad = rate.nad,
@@ -300,7 +303,10 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  shape.btf = shape.btf, rate.btf = rate.btf,
                  min.btf = min.btf, max.btf = max.btf, 
                  shape.odba = shape.odba, rate.odba = rate.odba, 
-                 d.sec=d.sec, two.d.min=two.d.min) # close jags.data
+                 d.sec=d.sec, two.d.min=two.d.min,
+                 TFT = (dd_dat$TFT/60),NFD=dd_dat$NFD,
+                 TFT.pred=seq(min((dd_dat$TFT/60)),max((dd_dat$TFT/60)),by=1),
+                 I=dim(dd_dat)[1]) # close jags.data
 
 
 
@@ -321,7 +327,7 @@ TD ~ dgamma(shape.td, rate.td)T(min.td,(2*(d.sec/60))) # Informative prior for t
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
 PTAD ~ dbeta(a.ptad, b.ptad) # Informative prior for proportion of time at sea spent in forage dives
-PFD ~ dbeta(a.pfd, b.pfd) # Informative prior for proportion of dives classed as forage dives
+PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
@@ -394,51 +400,34 @@ SM <- (3*10^-6) * SL^3.161
     ### This needs updating 
     ESD = ((TD*60)*(PTAD*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
-    # need a linear regression of time spent diving and the number of dives 
-     TFT = (TD*PTAD*PFD)
-    #TFT = m.td*m.ptad*m.pfd
-      
-    
-     
-     NFD = round(38.92 + (0.01371*TFT))
-    
-    #NAD = m.nad
-    #MDS = m.md.s
-     NSD = round(NAD-NFD)
-    temp.s <- list()
-    for (i in 1:NSD) {
-    temp.s[i] = 2604.9*log(MDS) - 5146.8
+    # Specify a linear regression of time spent diving and the number of dives 
+    for(i in 1:I){  
+      NFD[i] ~ dnorm(mu[i],tau.nfd)  
+      mu[i] <- alpha + beta*TFT[i]
     }
-    allsearchdives <- data.table::rbindlist(temp.s)
+    # Prior for linear regression of number of forage dives as a function of time foraging 
+      alpha ~ dnorm(0,0.001)
+      beta ~ dnorm(0.0, 0.001)
+      sigma.nfd ~ dunif(0, 100) # standard deviation
+	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    ESD = allsearchdives/1000
-  
+    for(m in 1:length(TFT.pred)){
+        NFD.pred[m] <- alpha + beta*TFT.pred[m]
+     }
+    
+    TF = round((TD*PTAD*PFD))
+    #ND = NFD.pred[TF]
+    
   
     # Energy costs of forage dives
     ### This needs updating 
-    #EFD = ((TD*60)*(PTAD*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    EFD = ((TD*60)*(PTAD*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
    
     
-    temp.f <- list()
-
-    for (i in 1:NFD) {
-    temp.f[i] = 2604.9*log(MDF) - 5146.8
-    }
-    allforagedives <- data.table::rbindlist(temp.f)
-  
-    #temp.odba <- list()
-    #for (i in 1:NFD) {
-    #temp.odba[i] = (117.7*OBA + 22) * BTF
-    #}
-    #odbaforagedives <- data.table::rbindlist(temp.odba)
-
-    EFD = allforagedives/1000
-    #(allforagedives + odbaforagedives)/1000
-   
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
 
-## Energy Balance (in Kj)
+    ## Energy Balance (in Kj)
     E.Balance = TEI - TEE
 
 ################################################ 
@@ -458,17 +447,19 @@ TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
 AEC = rnormTrunc(n=1, mean = m.AEC, sd = sd.AEC, min = min.AEC, max = max.AEC),
 AL = rnormTrunc(n=1, mean = m.AL, sd = sd.AL, min = min.AL, max = max.AL),
 SEC = rnormTrunc(n=1, mean = m.SEC, sd = sd.SEC, min = min.SEC, max = max.SEC),
-SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL)
-
+SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
+alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
+parameters <- c("E.Balance","TEI", "TEE","alpha","beta","sigma.nfd","PTAD","PFD","TF","TD")
+                
+                #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
 # MCMC settings
-ni <- 250000
+ni <- 2500#0#0
 nt <- 1
-nb <- 50000
-nc <- 4
+nb <- 500#0#0
+nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
@@ -509,6 +500,4 @@ hist(mod$sims.list$ROS)
       
       
    
-      
-
        
