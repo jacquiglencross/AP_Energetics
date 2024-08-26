@@ -418,6 +418,7 @@ SM <- (3*10^-6) * SL^3.161
     TF = round((TD*PTAD*PFD))
     #ND = NFD.pred[TF]
     
+    ND = round(NFD.pred[TF])
   
     # Energy costs of forage dives
     ### This needs updating 
@@ -451,7 +452,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","alpha","beta","sigma.nfd","PTAD","PFD","TF","TD")
+parameters <- c("E.Balance","TEI", "TEE","ND","alpha","beta","sigma.nfd","PTAD","PFD","TF","TD")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
