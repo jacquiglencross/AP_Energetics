@@ -304,8 +304,8 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  min.btf = min.btf, max.btf = max.btf, 
                  shape.odba = shape.odba, rate.odba = rate.odba, 
                  d.sec=d.sec, two.d.min=two.d.min,
-                 TFT = (dd_dat$TFT/60),NFD=dd_dat$NFD,
-                 TFT.pred=seq(min((dd_dat$TFT/60)),max((dd_dat$TFT/60)),by=1),
+                 TFT = (dd_dat$TFT),NFD=dd_dat$NFD,
+                 TFT.pred=seq(min((dd_dat$TFT)),max((dd_dat$TFT)),by=1),
                  I=dim(dd_dat)[1]) # close jags.data
 
 
@@ -415,7 +415,7 @@ SM <- (3*10^-6) * SL^3.161
         NFD.pred[m] <- alpha + beta*TFT.pred[m]
      }
     
-    TF = round((TD*PTAD*PFD))
+    TF = round((TD*60*PTAD*PFD))
     #ND = NFD.pred[TF]
     
     ND = round(NFD.pred[TF])
@@ -497,8 +497,3 @@ hist(mod$sims.list$ROS)
     ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
   # 3511.9 kJ
     
-      
-      
-      
-   
-       
