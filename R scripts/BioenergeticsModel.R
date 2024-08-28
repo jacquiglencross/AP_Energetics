@@ -156,6 +156,14 @@ sd.ptad = pe_dat$PropTimeAllDives[2]
 a.ptad = beta.parameters(m.ptad,sd.ptad)$alpha
 b.ptad = beta.parameters(m.ptad,sd.ptad)$beta
 
+#m.ptfd = pe_dat$PropTimeForageDives[1] # Proportion of time forage dives (U-shaped dives)
+#sd.ptfd = pe_dat$PropTimeForageDives[2]
+#min.ptfd = pe_dat$PropTimeForageDives[3]
+#max.ptfd = pe_dat$PropTimeForageDives[4]
+#a.ptfd = beta.parameters(m.ptfd,sd.ptfd)$alpha
+#b.ptfd = beta.parameters(m.ptfd,sd.ptfd)$beta
+
+
 m.pfd = pe_dat$PropForageDives[1] # Proportion of all dives which are classed as forage (U-shaped) dives
 sd.pfd = pe_dat$PropForageDives[2]
 min.pfd = pe_dat$PropForageDives[3]
@@ -176,11 +184,11 @@ m.ptt = pe_dat$PropTimeTravel[1]
 m.p.not.d = m.ptrs+m.ptt
 
 # model
-mod1 <- lm(NFD ~ TFT, data = dd_dat)
-plot(dd_dat$NFD ~ dd_dat$TFT)
-abline(mod1)
-hist(resid(mod1))
-summary(mod1)
+#mod1 <- lm(NFD ~ TFT, data = dd_dat)
+#plot(dd_dat$NFD ~ dd_dat$TFT)
+#abline(mod1)
+#hist(resid(mod1))
+#summary(mod1)
 
 ### Dive parameters for search and forage dives ###
 # Gamma distributed - based on TDR (time-depth recorder) from 
@@ -292,6 +300,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  shape.V = shape.V, rate.V = rate.V,
                  m.pm = m.pm, sd.pm = sd.pm,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
+                 #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,
                  m.ptrs = m.ptrs,
                  m.ptt = m.ptt, m.p.not.d = m.p.not.d,
@@ -326,7 +335,8 @@ FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
 TD ~ dgamma(shape.td, rate.td)T(min.td,(2*(d.sec/60))) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD ~ dbeta(a.ptad, b.ptad) # Informative prior for proportion of time at sea spent in forage dives
+PTAD ~ dbeta(a.ptad, b.ptad) # Informative prior for proportion of time at sea spent in all dives
+#PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
@@ -400,11 +410,13 @@ SM <- (3*10^-6) * SL^3.161
     ### This needs updating 
     ESD = ((TD*60)*(PTAD*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
+    
     # Specify a linear regression of time spent diving and the number of dives 
     for(i in 1:I){  
       NFD[i] ~ dnorm(mu[i],tau.nfd)  
       mu[i] <- alpha + beta*TFT[i]
     }
+    
     # Prior for linear regression of number of forage dives as a function of time foraging 
       alpha ~ dnorm(0,0.001)
       beta ~ dnorm(0.0, 0.001)
@@ -415,15 +427,17 @@ SM <- (3*10^-6) * SL^3.161
         NFD.pred[m] <- alpha + beta*TFT.pred[m]
      }
     
-    TF = round((TD*60*PTAD*PFD))
+    TF = round(TD*60*PTAD*0.5) #assume proportion of forage dives is 0.5
     #ND = NFD.pred[TF]
     
-    ND = round(NFD.pred[TF])
+    #ND = round(NFD.pred[TF])
+    
+    
   
     # Energy costs of forage dives
     ### This needs updating 
     EFD = ((TD*60)*(PTAD*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
-   
+    
     
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
@@ -452,7 +466,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","ND","alpha","beta","sigma.nfd","PTAD","PFD","TF","TD")
+parameters <- c("E.Balance","TEI", "TEE","ND","alpha","beta","sigma.nfd","EFD", "ESD","TF","TD")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
@@ -472,6 +486,15 @@ hist(mod$sims.list$ROS)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
 
+range((dd_dat$TFT)) 
+
+range((mod$sims.list$TF)) 
+pe_dat$TripDur[3] 
+pe_dat$TripDur[4] *60
+range((mod$sims.list$TD)) 
+pe_dat$PropTimeForageDives[3] 
+pe_dat$PropTimeForageDives[4] 
+range((mod$sims.list$PTFD)) 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
   # Energy cost for a 48 hrs period:
@@ -497,3 +520,8 @@ hist(mod$sims.list$ROS)
     ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
   # 3511.9 kJ
     
+hist(dd_dat$TFT)
+hist(mod$sims.list$TFT.pred)
+ND = round(mod$sims.list$NFD.pred[TF])
+m.nad
+pe_dat$NumDives[4]
