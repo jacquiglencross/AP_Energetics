@@ -277,7 +277,7 @@ two.d.min = 2880
 jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  shape.pc.i=shape.pc.i, rate.pc.i=rate.pc.i,
                  shape.pc.s=shape.pc.s, rate.pc.s=rate.pc.s,
-                 shape.td=shape.td, rate.td=rate.td,
+                 shape.td=shape.td, rate.td=rate.td, 
                  min.td=min.td,max.td=max.td,
                  a.pes=a.pes, b.pes=b.pes,
                  a.fs=a.fs, b.fs=b.fs,
@@ -301,7 +301,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  m.pm = m.pm, sd.pm = sd.pm,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
-                 a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,
+                 a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
                  m.ptrs = m.ptrs,
                  m.ptt = m.ptt, m.p.not.d = m.p.not.d,
                  shape.nad = shape.nad, rate.nad = rate.nad,
@@ -332,7 +332,7 @@ PES ~ dbeta(a.pes, b.pes) # Informative prior for the probability of a prey enco
 PCS ~ dgamma(shape.pc.s, rate.pc.s) # Informative prior for number of prey captures on shoals/dive
 PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captures on indivdual fish/dive
 FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
-TD ~ dgamma(shape.td, rate.td)T(min.td,(2*(d.sec/60))) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+TD ~ dgamma(shape.td, rate.td)T(min.td,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
 PTAD ~ dbeta(a.ptad, b.ptad) # Informative prior for proportion of time at sea spent in all dives
@@ -397,6 +397,7 @@ SM <- (3*10^-6) * SL^3.161
     # Resting on the sea surface 
     ROS = ((TD*60)*(1-PTAD)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
     
+
     # Energy costs of travelling at sea
     # Based on estimations for power to swim underwater as a function of speed (v) 
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
@@ -427,7 +428,8 @@ SM <- (3*10^-6) * SL^3.161
         NFD.pred[m] <- alpha + beta*TFT.pred[m]
      }
     
-    TF = round(TD*60*PTAD*0.5) #assume proportion of forage dives is 0.5
+    #TF = round((TD*60)*PTAD*0.4) #assume proportion of forage dives is 0.5
+    TF = round((TD*60)*(PTAD)*(PFD))
     #ND = NFD.pred[TF]
     
     #ND = round(NFD.pred[TF])
@@ -442,6 +444,7 @@ SM <- (3*10^-6) * SL^3.161
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
 
+    
     ## Energy Balance (in Kj)
     E.Balance = TEI - TEE
 
@@ -466,7 +469,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","ND","alpha","beta","sigma.nfd","EFD", "ESD","TF","TD")
+parameters <- c("E.Balance","TEI", "TEE","TD","alpha","beta","sigma.nfd","EFD", "ESD","ND")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
@@ -485,12 +488,24 @@ hist(mod$sims.list$ROS)
 
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
-
+#TF is the problem
+# TD*PTAD*PFD
 range((dd_dat$TFT)) 
-
 range((mod$sims.list$TF)) 
-pe_dat$TripDur[3] 
+
+pe_dat$PropTimeAllDives[4] 
+pe_dat$PropTimeAllDives[1] 
+range((mod$sims.list$PTAD)) 
+
 pe_dat$TripDur[4] *60
+range((mod$sims.list$TD)) 
+
+pe_dat$PropForageDives[4] 
+range((mod$sims.list$PFD)) 
+
+
+pe_dat$TripDur[3] 
+pe_dat$TripDur[4] #*60
 range((mod$sims.list$TD)) 
 pe_dat$PropTimeForageDives[3] 
 pe_dat$PropTimeForageDives[4] 
