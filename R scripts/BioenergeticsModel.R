@@ -13,7 +13,7 @@ setwd("Data/")
 
 pe_dat <- read.csv('df_energetics.csv', header = T)
 dd_dat <- read.csv('dive_data.csv', header = T)
-head(pe_dat)
+  head(pe_dat)
 head(dd_dat)
 
 # Function to translate mean and sd of rates 
@@ -469,7 +469,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","TD","alpha","beta","sigma.nfd","EFD", "ESD","ND")
+parameters <- c("E.Balance","TEI", "TEE","APD","PES")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
