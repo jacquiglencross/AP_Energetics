@@ -16,6 +16,8 @@ dd_dat <- read.csv('dive_data.csv', header = T)
   head(pe_dat)
 head(dd_dat)
 
+set.seed(1234)
+
 # Function to translate mean and sd of rates 
 #  into parameters of beta distributions
 beta.parameters <- function(x, sd.x){
