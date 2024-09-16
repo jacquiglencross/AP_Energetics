@@ -471,7 +471,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","APD","PES")
+parameters <- c("E.Balance","TEI", "TEE","PTAD", "ND", "TD", "TF")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
@@ -496,22 +496,23 @@ range((dd_dat$TFT))
 range((mod$sims.list$TF)) 
 
 pe_dat$PropTimeAllDives[4] 
-pe_dat$PropTimeAllDives[1] 
+pe_dat$PropTimeAllDives[3] 
 range((mod$sims.list$PTAD)) 
 
+pe_dat$TripDur[3] *60
 pe_dat$TripDur[4] *60
-range((mod$sims.list$TD)) 
+range((mod$sims.list$TD)) *60
 
 pe_dat$PropForageDives[4] 
 range((mod$sims.list$PFD)) 
 
-
+ #*60
 pe_dat$TripDur[3] 
-pe_dat$TripDur[4] #*60
+pe_dat$TripDur[4]
 range((mod$sims.list$TD)) 
-pe_dat$PropTimeForageDives[3] 
-pe_dat$PropTimeForageDives[4] 
-range((mod$sims.list$PTFD)) 
+
+
+
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
   # Energy cost for a 48 hrs period:
@@ -537,8 +538,4 @@ range((mod$sims.list$PTFD))
     ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
   # 3511.9 kJ
     
-hist(dd_dat$TFT)
-hist(mod$sims.list$TFT.pred)
-ND = round(mod$sims.list$NFD.pred[TF])
-m.nad
-pe_dat$NumDives[4]
+
