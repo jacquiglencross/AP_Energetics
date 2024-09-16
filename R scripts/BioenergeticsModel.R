@@ -494,24 +494,13 @@ hist(mod$sims.list$ROS)
 # TD*PTAD*PFD
 range((dd_dat$TFT)) 
 range((mod$sims.list$TF)) 
+(min.td * 60) * pe_dat$PropTimeAllDives[3] *pe_dat$PropForageDives[3]
+(min.td * 60) * dd_dat$PropTimeAllDives[3] *dd_dat$PropForageDives[3]
 
-pe_dat$PropTimeAllDives[4] 
-pe_dat$PropTimeAllDives[3] 
-range((mod$sims.list$PTAD)) 
-
-pe_dat$TripDur[3] *60
-pe_dat$TripDur[4] *60
-range((mod$sims.list$TD)) *60
-
-pe_dat$PropForageDives[4] 
-range((mod$sims.list$PFD)) 
-
- #*60
-pe_dat$TripDur[3] 
-pe_dat$TripDur[4]
-range((mod$sims.list$TD)) 
-
-
+#the problem is the data for TD is bimodal. Long trips should have lower proportion of forage dives and actual dives because they aren't foraging overnight 
+plot(dd_dat$TD, dd_dat$PTAD)
+plot(dd_dat$TD, dd_dat$NFD)
+plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
