@@ -334,10 +334,11 @@ PES ~ dbeta(a.pes, b.pes) # Informative prior for the probability of a prey enco
 PCS ~ dgamma(shape.pc.s, rate.pc.s) # Informative prior for number of prey captures on shoals/dive
 PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captures on indivdual fish/dive
 FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
-TD ~ dgamma(shape.td, rate.td)T(min.td,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+TD ~ dgamma(shape.td, rate.td)T(333,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD ~ dbeta(a.ptad, b.ptad) # Informative prior for proportion of time at sea spent in all dives
+PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
+PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.25) # Informative prior for proportion of time at sea spent in all dives
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
@@ -396,8 +397,10 @@ SM <- (3*10^-6) * SL^3.161
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
+    TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
+    
     # Resting on the sea surface 
-    ROS = ((TD*60)*(1-PTAD)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -405,13 +408,13 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD*60)*(1-PTAD)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
     # Energy costs of search dives 
     ### This needs updating 
-    ESD = ((TD*60)*(PTAD*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    ESD = ( (TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     
     # Specify a linear regression of time spent diving and the number of dives 
@@ -431,16 +434,16 @@ SM <- (3*10^-6) * SL^3.161
      }
     
     #TF = round((TD*60)*PTAD*0.4) #assume proportion of forage dives is 0.5
-    TF = round((TD*60)*(PTAD)*(PFD))
+    TF = round(TDT*PFD)
     #ND = NFD.pred[TF]
     
-    #ND = round(NFD.pred[TF])
+    ND = round(NFD.pred[TF])
     
     
   
     # Energy costs of forage dives
     ### This needs updating 
-    EFD = ((TD*60)*(PTAD*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     
     # Total Energy expended 
@@ -471,7 +474,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","PTAD", "ND", "TD", "TF")
+parameters <- c("E.Balance","TEI", "TEE","PTAD", "ND", "TD", "TDT")
                 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
@@ -491,11 +494,22 @@ hist(mod$sims.list$ROS)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
 #TF is the problem
-# TD*PTAD*PFD
-range((dd_dat$TFT)) 
-range((mod$sims.list$TF)) 
-(min.td * 60) * pe_dat$PropTimeAllDives[3] *pe_dat$PropForageDives[3]
-(min.td * 60) * dd_dat$PropTimeAllDives[3] *dd_dat$PropForageDives[3]
+# TDT*PFD
+
+#TDT = td*60*ptad
+range((mod$sims.list$TDT)) 
+(20000) * 0.1 # min tdt 24
+(59999) * 0.6 # max tdt 24
+(60000) * 0.05 #min tdt 48
+(max.td * 60) * 0.25 #max tdt 48
+
+
+#TF
+range((dd_dat$TF)) 
+(20000 * 0.1) * 0.4 # min TF 24
+(59999 * 0.6) * 0.8 # max TF 24
+(60000 * 0.05) *pe_dat$PropForageDives[3] # min TF 48
+(max.td * 60) *pe_dat$PropForageDives[4] # max TF 48
 
 #the problem is the data for TD is bimodal. Long trips should have lower proportion of forage dives and actual dives because they aren't foraging overnight 
 plot(dd_dat$TD, dd_dat$PTAD)
