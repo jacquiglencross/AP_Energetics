@@ -339,7 +339,7 @@ FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
 TD ~ dgamma(shape.td, rate.td)T(333,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.12,0.6) # Informative prior for proportion of time at sea spent in all dives
+PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
 PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.21) # Informative prior for proportion of time at sea spent in all dives
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
@@ -527,20 +527,8 @@ range((dd_dat$TFT))
 (60000 * 0.05) * 0.4 # min TF 48
 (max.td * 60) * 0.21 * 0.8 # max TF 48
 
-#the problem is the data for TD is bimodal. Long trips should have lower proportion of forage dives and actual dives because they aren't foraging overnight 
-plot(dd_dat$TD, dd_dat$PTAD)
-plot(dd_dat$TD, dd_dat$NFD)
-plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
 
-df24 <- dd_dat %>% filter(TD < (24*60*60)) %>%
-  mutate(PFD = NFD/NAD)
-df48 <- dd_dat %>% filter(TD > (24*60*60)) %>%
-  mutate(PFD = NFD/NAD)
-plot(df24$TD, df24$PFD)
-hist(df24$PFD)
-plot(df48$TD, df48$PFD)
-hist(df48$PFD)
-hist(dd_dat$NFD / dd_dat$NAD)
+
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
   # Energy cost for a 48 hrs period:
