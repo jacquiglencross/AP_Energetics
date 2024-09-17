@@ -5,14 +5,16 @@
 pacman::p_load(jagsUI, # wrapper to r2jags
                MCMCvis, # for the whisker plot
                HDInterval, # for highest posterior density intervals
-               EnvStats) # For truncated normal distribution
+               EnvStats, # For truncated normal distribution
+               dplyr) # data manipulation
 conflicted::conflict_prefer("predict","stats")
 
 setwd("Data/")
 
 
 pe_dat <- read.csv('df_energetics.csv', header = T)
-dd_dat <- read.csv('dive_data.csv', header = T)
+dd_dat <- read.csv('dive_data.csv', header = T) %>%
+  mutate(PFD = NFD/NAD)
   head(pe_dat)
 head(dd_dat)
 
@@ -337,8 +339,8 @@ FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
 TD ~ dgamma(shape.td, rate.td)T(333,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
-PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.25) # Informative prior for proportion of time at sea spent in all dives
+PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.12,0.6) # Informative prior for proportion of time at sea spent in all dives
+PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.21) # Informative prior for proportion of time at sea spent in all dives
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
@@ -414,7 +416,7 @@ SM <- (3*10^-6) * SL^3.161
     
     # Energy costs of search dives 
     ### This needs updating 
-    ESD = ( (TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    #ESD = ((TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
     
     
     # Specify a linear regression of time spent diving and the number of dives 
@@ -433,18 +435,30 @@ SM <- (3*10^-6) * SL^3.161
         NFD.pred[m] <- alpha + beta*TFT.pred[m]
      }
     
-    #TF = round((TD*60)*PTAD*0.4) #assume proportion of forage dives is 0.5
+    
     TF = round(TDT*PFD)
-    #ND = NFD.pred[TF]
     
-    ND = round(NFD.pred[TF])
+    NFD = round(NFD.pred[TF]) #  this doesn't work with TF but does if you give it a value - NFD is number of forage dives
+    NSD = NAD - NFD
     
+    # For every dive for NSD (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
+    for(n in 1:ND){
+        FDD.pred[n] <- ((2604.9* log(MDF) - 5146.8)/1000)
+    }
     
+    ESD = sum(SDD.pred)  # energy spent doing search dives
   
     # Energy costs of forage dives
     ### This needs updating 
-    EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    #EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
     
+    # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
+    # and plug it into the equation.
+    for(n in 1:ND){
+        FDD.pred[n] <- (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000)
+    }
+    
+    EFD = sum(FDD.pred)  # energy spent doing forage dives
     
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
@@ -474,9 +488,9 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","PTAD", "ND", "TD", "TDT")
+parameters <- c("E.Balance","TEI", "TEE","PTAD", "TF",  "TDT", "ND", "ESD")
                 
-                #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
+                #,"TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
 # MCMC settings
 ni <- 2500#0#0
@@ -505,17 +519,28 @@ range((mod$sims.list$TDT))
 
 
 #TF
-range((dd_dat$TF)) 
+range((mod$sims.list$NFD.pred)) 
+range((mod$sims.list$TF)) 
+range((dd_dat$TFT)) 
 (20000 * 0.1) * 0.4 # min TF 24
 (59999 * 0.6) * 0.8 # max TF 24
-(60000 * 0.05) *pe_dat$PropForageDives[3] # min TF 48
-(max.td * 60) *pe_dat$PropForageDives[4] # max TF 48
+(60000 * 0.05) * 0.4 # min TF 48
+(max.td * 60) * 0.21 * 0.8 # max TF 48
 
 #the problem is the data for TD is bimodal. Long trips should have lower proportion of forage dives and actual dives because they aren't foraging overnight 
 plot(dd_dat$TD, dd_dat$PTAD)
 plot(dd_dat$TD, dd_dat$NFD)
 plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
 
+df24 <- dd_dat %>% filter(TD < (24*60*60)) %>%
+  mutate(PFD = NFD/NAD)
+df48 <- dd_dat %>% filter(TD > (24*60*60)) %>%
+  mutate(PFD = NFD/NAD)
+plot(df24$TD, df24$PFD)
+hist(df24$PFD)
+plot(df48$TD, df48$PFD)
+hist(df48$PFD)
+hist(dd_dat$NFD / dd_dat$NAD)
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
   # Energy cost for a 48 hrs period:
@@ -542,3 +567,8 @@ plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
   # 3511.9 kJ
     
 
+      for(n in 1:ND){
+        SDD.pred[n] <- ((2604.9* log(10) - 5146.8)/1000)
+      }
+      
+      ESD = sum(SDD.pred)
