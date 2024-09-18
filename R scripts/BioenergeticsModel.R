@@ -501,6 +501,8 @@ nc <- 3
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
+  
+
 print(mod, 5)
 MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
 hist(mod$sims.list$ROS)
