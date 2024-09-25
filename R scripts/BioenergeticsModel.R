@@ -5,7 +5,8 @@
 pacman::p_load(jagsUI, # wrapper to r2jags
                MCMCvis, # for the whisker plot
                HDInterval, # for highest posterior density intervals
-               EnvStats) # For truncated normal distribution
+               EnvStats, # For truncated normal distribution
+               dplyr) #data manipulation
 conflicted::conflict_prefer("predict","stats")
 
 setwd("Data/")
