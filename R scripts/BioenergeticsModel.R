@@ -416,7 +416,7 @@ SM <- (3*10^-6) * SL^3.161
     
     # Energy costs of search dives 
     ### This needs updating 
-    #ESD = ((TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
+    ESD = ((TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
     
     
     # Specify a linear regression of time spent diving and the number of dives 
@@ -438,27 +438,27 @@ SM <- (3*10^-6) * SL^3.161
     
     TF = round(TDT*PFD)
     
-    NFD = round(NFD.pred[TF]) #  this doesn't work with TF but does if you give it a value - NFD is number of forage dives
+    NDF = round(NFD.pred[TFT.pred == TF]) #  this doesn't work with TF but does if you give it a value - NFD is number of forage dives
     NSD = NAD - NFD
     
     # For every dive for NSD (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
-    for(n in 1:ND){
-        FDD.pred[n] <- ((2604.9* log(MDF) - 5146.8)/1000)
-    }
+    #for(n in 1:ND){
+    #    FDD.pred[n] <- ((2604.9* log(MDF) - 5146.8)/1000)
+    #}
     
-    ESD = sum(SDD.pred)  # energy spent doing search dives
+    #ESD = sum(SDD.pred)  # energy spent doing search dives
   
     # Energy costs of forage dives
     ### This needs updating 
-    #EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
+    EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
     
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
     # and plug it into the equation.
-    for(n in 1:ND){
-        FDD.pred[n] <- (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000)
-    }
+    #for(n in 1:ND){
+    #    FDD.pred[n] <- (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000)
+    #}
     
-    EFD = sum(FDD.pred)  # energy spent doing forage dives
+    #EFD = sum(FDD.pred)  # energy spent doing forage dives
     
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
@@ -488,7 +488,7 @@ SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
 alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
-parameters <- c("E.Balance","TEI", "TEE","PTAD", "TF",  "TDT", "ND", "ESD")
+parameters <- c("E.Balance","TEI", "TEE","PTAD", "TF",  "TDT", "NDF", "ESD")
                 
                 #,"TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
