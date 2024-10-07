@@ -324,7 +324,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
 
 
 # JAGS model:
-
+  
 cat("
     model { 
     
@@ -342,7 +342,7 @@ PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of t
 PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.25) # Informative prior for proportion of time at sea spent in all dives
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
-NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
+#NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
 MDS ~ dgamma(shape.md.s, rate.md.s)T(min.md.s, max.md.s)  # Informative prior for maximum dive depths of search dives - truncated gamma, truncated at the min and max observed depths (search dives)
@@ -377,7 +377,9 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)
+    FAE = (SAE * (1-APD)) + (AAE * APD)  
+    #if we want to change APD down 10% (1-(APD*0.9))
+    
     
   # Number of foraging dives that encounter prey
     FDEP ~ dbin(m.dep, round(mean(FD)))
@@ -401,7 +403,7 @@ SM <- (3*10^-6) * SL^3.161
     TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
     
     # Resting on the sea surface 
-    ROS = ((TD - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD*60 - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -409,15 +411,11 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD*60 - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
     # Energy costs of search dives 
-    ### This needs updating 
-
-    ESD = ((TDT*(1-PFD))*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
-  
     # Specify a linear regression of time spent diving and the number of dives 
     for(i in 1:I){  
       NFD[i] ~ dnorm(mu[i],tau.nfd)  
@@ -430,40 +428,30 @@ SM <- (3*10^-6) * SL^3.161
       sigma.nfd ~ dunif(0, 100) # standard deviation
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    for(m in 1:length(TFT.pred)){
-        NFD.pred[m] <- alpha + beta*TFT.pred[m]
-     }
-    
-    #TF = round((TD*60)*PTAD*0.4) #assume proportion of forage dives is 0.5
     TF = round(TDT*PFD)
-    #ND = NFD.pred[TF]
+    NDF = round(alpha + beta*TF)
     
+    NDA = round(NDF/PFD)
+    NDS = NDA - NDF
+    
+    # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
 
-    NDF = round(NFD.pred[TFT.pred == TF]) #  this doesn't work with TF but does if you give it a value - NFD is number of forage dives
-    NSD = NAD - NFD
+    ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
+
     
-    # For every dive for NSD (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
-    #for(n in 1:ND){
-    #    FDD.pred[n] <- ((2604.9* log(MDF) - 5146.8)/1000)
-    #}
-    
-    #ESD = sum(SDD.pred)  # energy spent doing search dives
+ 
   
     # Energy costs of forage dives
-    ### This needs updating 
-    EFD = ((TDT*PFD)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000  # basic version - this works
-    
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
-    # and plug it into the equation.
-    #for(n in 1:ND){
-    #    FDD.pred[n] <- (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000)
-    #}
+
+    EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
+
     
-    #EFD = sum(FDD.pred)  # energy spent doing forage dives
+ 
 
    
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD
+    TEE = RIC + ROS + TAS + ESD + EFD 
 
     
     ## Energy Balance (in Kj)
@@ -491,7 +479,7 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE","PTAD", "TF",  "TDT", "NDF", "ESD")
+parameters <- c("E.Balance","TEI", "TEE","PTAD", "TD","TDT",  "NDS", "MDS", "NDA", "ROS", "RIC", "TAS", "ESD", "EFD")#"OBA", "MDF", "BTF")
 
                 #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
@@ -506,32 +494,12 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
-hist(mod$sims.list$ROS)
-
+hist(mod$sims.list$NDF)
+hist(dd_dat$NFD)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
-#TF is the problem
-# TDT*PFD
-
-#TDT = td*60*ptad
-range((mod$sims.list$TDT)) 
-(20000) * 0.1 # min tdt 24
-(59999) * 0.6 # max tdt 24
-(60000) * 0.05 #min tdt 48
-(max.td * 60) * 0.25 #max tdt 48
 
 
-#TF
-range((dd_dat$TF)) 
-(20000 * 0.1) * 0.4 # min TF 24
-(59999 * 0.6) * 0.8 # max TF 24
-(60000 * 0.05) *pe_dat$PropForageDives[3] # min TF 48
-(max.td * 60) *pe_dat$PropForageDives[4] # max TF 48
-
-#the problem is the data for TD is bimodal. Long trips should have lower proportion of forage dives and actual dives because they aren't foraging overnight 
-plot(dd_dat$TD, dd_dat$PTAD)
-plot(dd_dat$TD, dd_dat$NFD)
-plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
@@ -541,7 +509,7 @@ plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
    a = (1491.2*2.742*(m.td*60)/d.sec) # energy while at sea
    b = (361.6*2.742)*(1+(1-((m.td*60)/d.sec))) # energy while on land
    a+b
-   # 3874.5 kJ
+   # 3645.5 kJ
 
 # Simple calculation based on values in Wilson et al. 2018 (https://doi.org/10.1016/j.cub.2018.10.034)
   # Energy cost for a 48 hrs period:
@@ -550,12 +518,19 @@ plot(dd_dat$TD, (dd_dat$NFD / dd_dat$NAD))
       d = (44)*((m.td*60)/1000)*(1-0.32) # energy while foraging at sea
       e = ((14.5 * ((2*d.sec)-(m.td*60)))/1000) # energy while on land
       c+d+e
-    # 3842.4 kJ      
+    # 3680.5 kJ      
 
 # Simple calculation based on values in Nagy et al. 1984 (https://www.jstor.org/stable/1939143)
   # Energy cost for a 48 hrs period:
   # where RMR on land = 14.4 W, FMR at sea = 33.8 W
     ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
-  # 3511.9 kJ
+  # 3388.0 kJ
     
 
+      mod$sims.list$NDF[1:10] * (((2604.9* log(mod$sims.list$MDF[1:10]) - 5146.8) + ((117.7 * mod$sims.list$OBA[1:10]) + 22) * mod$sims.list$BTF[1:10]) /1000) # energy spent doing forage dives
+      
+      
+      
+      mod$sims.list$TD[1:10]
+      mod$sims.list$TDT[1:10]
+      hist(mod$sims.list$MDF)
