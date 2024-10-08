@@ -229,6 +229,11 @@ sd.odba = pe_dat$ODBA_bottom[2]
 shape.odba = ((m.odba)^2/(sd.odba)^2) #check distribution ####
 rate.odba = m.odba/(sd.odba)^2
 
+### Penguin chick Mass (in kg) ###
+# From all GPS/TDR/Camera deployments - 2008 to 2019, 2022 to 2024
+# N =  birds weighed
+#m.cm = pe_dat$ChickMass[1]
+#sd.cm = pe_dat$ChickMass[2]
 
 ############################
 ### Fish - Input values: ###
@@ -302,6 +307,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  rate.FMR.s = rate.FMR.s, rate.FMR.l = rate.FMR.l,
                  shape.V = shape.V, rate.V = rate.V,
                  m.pm = m.pm, sd.pm = sd.pm,
+                 m.cm = m.cm, sd.cm = sd.cm,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
@@ -348,7 +354,8 @@ MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for
 MDS ~ dgamma(shape.md.s, rate.md.s)T(min.md.s, max.md.s)  # Informative prior for maximum dive depths of search dives - truncated gamma, truncated at the min and max observed depths (search dives)
 BTF ~ dgamma(shape.btf, rate.btf)T(min.btf, max.btf)  # Informative prior for the time spent at the bottom of forage dives - truncated gamma, truncated at the min and max observed bottom durations (forage dives)
 OBA ~ dgamma(shape.odba, rate.odba)  # Informative prior for ODBA at the bottom of forage dives 
-
+#CM ~ dnorm(m.cm,p.cm) # Informative prior for penguin chick mass (assummed to be normally distributed)
+#p.cm <- 1/pow(sd.cm,2)
 
 ############ Priors for Fish energy parameters ########### 
 # Anchovy
@@ -379,7 +386,7 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per fish caught
     FAE = (SAE * (1-APD)) + (AAE * APD)  
     #if we want to change APD down 10% (1-(APD*0.9))
-    
+    #FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
     
   # Number of foraging dives that encounter prey
     FDEP ~ dbin(m.dep, round(mean(FD)))
@@ -389,6 +396,11 @@ SM <- (3*10^-6) * SL^3.161
   
   # Number anchovy caught when foraging on indivduals
     indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+  
+  # if we want to change PES up 20% (PES*1.2))
+    #shoals.A = ((FDEP) * ((PES*1.2) * PCS) * FS)
+    #indfish.A = ((FDEP) * ((1-(PES*1.2)) * PCI) * FS)
+  
   
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
@@ -434,6 +446,13 @@ SM <- (3*10^-6) * SL^3.161
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
+    #if we want to increase PFD by 10% (PFD*1.1)
+    #TF = round(TDT*(PFD*1.1))
+    #NDF = round(alpha + beta*TF)
+    
+    #NDA = round(NDF/(PFD*1.1))
+    #NDS = NDA - NDF
+    
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
 
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
@@ -447,7 +466,8 @@ SM <- (3*10^-6) * SL^3.161
     EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
 
     
- 
+    # Energy costs for rearing 1 chick
+
 
    
     # Total Energy expended 
@@ -479,14 +499,13 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE","PTAD", "TD","TDT",  "NDS", "MDS", "NDA", "ROS", "RIC", "TAS", "ESD", "EFD")#"OBA", "MDF", "BTF")
+parameters <- c("E.Balance","TEI", "TEE","PFD")
 
-                #,"NFD.pred","TF")#"AEC","AL","AM","SEC","SL","SM","APD","FAE","SAE","AAE")
 
 # MCMC settings
-ni <- 2500#0#0
+ni <- 25000
 nt <- 1
-nb <- 500#0#0
+nb <- 5000
 nc <- 3
 
 # Call JAGS from R
@@ -534,3 +553,8 @@ hist(dd_dat$NFD)
       mod$sims.list$TD[1:10]
       mod$sims.list$TDT[1:10]
       hist(mod$sims.list$MDF)
+      
+      
+      
+
+      
