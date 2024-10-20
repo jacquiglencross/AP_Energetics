@@ -235,6 +235,12 @@ rate.odba = m.odba/(sd.odba)^2
 #m.cm = pe_dat$ChickMass[1]
 #sd.cm = pe_dat$ChickMass[2]
 
+### Energy to raise one penguin chick - Bouwhuis et al  ###
+# Data taken from figure 
+#
+min.ce = 328.996
+max.ce = 1582.744
+
 ############################
 ### Fish - Input values: ###
 ############################
@@ -307,7 +313,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  rate.FMR.s = rate.FMR.s, rate.FMR.l = rate.FMR.l,
                  shape.V = shape.V, rate.V = rate.V,
                  m.pm = m.pm, sd.pm = sd.pm,
-                 m.cm = m.cm, sd.cm = sd.cm,
+                 min.ce = min.ce, max.ce = max.ce,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
@@ -354,7 +360,7 @@ MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for
 MDS ~ dgamma(shape.md.s, rate.md.s)T(min.md.s, max.md.s)  # Informative prior for maximum dive depths of search dives - truncated gamma, truncated at the min and max observed depths (search dives)
 BTF ~ dgamma(shape.btf, rate.btf)T(min.btf, max.btf)  # Informative prior for the time spent at the bottom of forage dives - truncated gamma, truncated at the min and max observed bottom durations (forage dives)
 OBA ~ dgamma(shape.odba, rate.odba)  # Informative prior for ODBA at the bottom of forage dives 
-#CM ~ dnorm(m.cm,p.cm) # Informative prior for penguin chick mass (assummed to be normally distributed)
+CE ~ dunif(min.ce,max.ce) # Informative prior for amount of energy to raise a single penguin chick (assummed to be uniformally distributed)
 #p.cm <- 1/pow(sd.cm,2)
 
 ############ Priors for Fish energy parameters ########### 
@@ -467,11 +473,16 @@ SM <- (3*10^-6) * SL^3.161
 
     
     # Energy costs for rearing 1 chick
-
+    
+    ESC = CE
+    
+    # Energy costs for rearing 2 chick
+    
+    EDC = CE*2
 
    
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD 
+    TEE = RIC + ROS + TAS + ESD + EFD + ESC
 
     
     ## Energy Balance (in Kj)
@@ -499,7 +510,7 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE","PFD")
+parameters <- c("E.Balance","TEI", "TEE","ESC", "EDC", "NDF")
 
 
 # MCMC settings
@@ -546,10 +557,6 @@ hist(dd_dat$NFD)
   # 3388.0 kJ
     
 
-      mod$sims.list$NDF[1:10] * (((2604.9* log(mod$sims.list$MDF[1:10]) - 5146.8) + ((117.7 * mod$sims.list$OBA[1:10]) + 22) * mod$sims.list$BTF[1:10]) /1000) # energy spent doing forage dives
-      
-      
-      
       mod$sims.list$TD[1:10]
       mod$sims.list$TDT[1:10]
       hist(mod$sims.list$MDF)
