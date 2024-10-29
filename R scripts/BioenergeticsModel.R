@@ -68,12 +68,21 @@ b.ae = beta.parameters(m.ae,sd.ae)$beta
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # Excluding n = 7 birds that foraged for more than 48 hrs
 # N = 262 complete foraging trips.
-m.td = pe_dat$TripDur[1]
-sd.td = pe_dat$TripDur[2]
-min.td = pe_dat$TripDur[3]
-max.td = pe_dat$TripDur[4]
-shape.td = ((m.td)^2/(sd.td)^2)
-rate.td =  m.td/(sd.td)^2
+m.td24 = pe_dat$TripDur24[1]
+sd.td24 = pe_dat$TripDur24[2]
+min.td = pe_dat$TripDur24[3]
+max.td = pe_dat$TripDur48[4]
+shape.td24 = ((m.td24)^2/(sd.td24)^2)
+rate.td24 =  m.td24/(sd.td24)^2
+
+
+m.td48 = pe_dat$TripDur48[1]
+sd.td48 = pe_dat$TripDur48[2]
+shape.td48 = ((m.td48)^2/(sd.td48)^2)
+rate.td48 =  m.td48/(sd.td48)^2
+
+# proportion of trips which are one or two days
+p.td24 = 0.85
 
 ### Penguin travel speeds at sea ###
 # Derived from the speeds of travel (in m/sec) from GPS data up to the first foraging or search dive
@@ -224,8 +233,6 @@ rate.btf = m.btf/(sd.btf)^2
 #62 forgaging dives
 m.odba = pe_dat$ODBA_bottom[1] # Mean ODBA in the bottom section of the dive for forage dives
 sd.odba = pe_dat$ODBA_bottom[2]
-#min.btf = pe_dat$BotttimForage[3]
-#max.btf = pe_dat$BotttimForage[4]
 shape.odba = ((m.odba)^2/(sd.odba)^2) #check distribution ####
 rate.odba = m.odba/(sd.odba)^2
 
@@ -238,8 +245,14 @@ rate.odba = m.odba/(sd.odba)^2
 ### Energy to raise one penguin chick - Bouwhuis et al  ###
 # Data taken from figure 
 #
-min.ce = 328.996
-max.ce = 1582.744
+min.ce = pe_dat$Chick_Energy[3]
+max.ce = pe_dat$Chick_Energy[4]
+
+# Clutch size Robben
+m.cs = pe_dat$ClutchSize[1]
+sd.cs = pe_dat$ClutchSize[2]
+min.cs = pe_dat$ClutchSize[3]
+max.cs = pe_dat$ClutchSize[4]
 
 ############################
 ### Fish - Input values: ###
@@ -291,7 +304,9 @@ two.d.min = 2880
 jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  shape.pc.i=shape.pc.i, rate.pc.i=rate.pc.i,
                  shape.pc.s=shape.pc.s, rate.pc.s=rate.pc.s,
-                 shape.td=shape.td, rate.td=rate.td, 
+                 shape.td24=shape.td24, rate.td24=rate.td24, 
+                 shape.td48=shape.td48, rate.td48=rate.td48, 
+                 p.td24 = p.td24,
                  min.td=min.td,max.td=max.td,
                  a.pes=a.pes, b.pes=b.pes,
                  a.fs=a.fs, b.fs=b.fs,
@@ -307,13 +322,16 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  a.APD = a.APD,b.APD = b.APD,
                  a.ae = a.ae, b.ae = b.ae,
                  m.dep=m.dep,
-                 RMR.w = RMR.w, 
-                 FMR.s = m.FMR.s, FMR.l = m.FMR.l, # are these two right?####
-                 shape.FMR.s = shape.FMR.s, shape.FMR.l = shape.FMR.l,
-                 rate.FMR.s = rate.FMR.s, rate.FMR.l = rate.FMR.l,
+                 RMR.w = RMR.w, shape.FMR.s = shape.FMR.s, 
+                 #FMR.s = m.FMR.s, # are these two right?####
+                 FMR.l = m.FMR.l, shape.FMR.l = shape.FMR.l,
+                 rate.FMR.l = rate.FMR.l,
+                 #rate.FMR.s = rate.FMR.s, 
                  shape.V = shape.V, rate.V = rate.V,
                  m.pm = m.pm, sd.pm = sd.pm,
                  min.ce = min.ce, max.ce = max.ce,
+                 m.cs = m.cs, sd.cs = sd.cs,
+                 min.cs = min.cs, max.cs = max.cs,
                  a.ptad = a.ptad, b.ptad = b.ptad, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
@@ -347,7 +365,9 @@ PES ~ dbeta(a.pes, b.pes) # Informative prior for the probability of a prey enco
 PCS ~ dgamma(shape.pc.s, rate.pc.s) # Informative prior for number of prey captures on shoals/dive
 PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captures on indivdual fish/dive
 FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
-TD ~ dgamma(shape.td, rate.td)T(333,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+X ~ dunif(0,1)
+TD24 ~ dgamma(shape.td24, rate.td24)T(min.td,1440) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+TD48 ~ dgamma(shape.td48, rate.td48)T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
@@ -361,7 +381,8 @@ MDS ~ dgamma(shape.md.s, rate.md.s)T(min.md.s, max.md.s)  # Informative prior fo
 BTF ~ dgamma(shape.btf, rate.btf)T(min.btf, max.btf)  # Informative prior for the time spent at the bottom of forage dives - truncated gamma, truncated at the min and max observed bottom durations (forage dives)
 OBA ~ dgamma(shape.odba, rate.odba)  # Informative prior for ODBA at the bottom of forage dives 
 CE ~ dunif(min.ce,max.ce) # Informative prior for amount of energy to raise a single penguin chick (assummed to be uniformally distributed)
-#p.cm <- 1/pow(sd.cm,2)
+CS ~ dnorm(m.cs,p.cs)T(min.cs,max.cs) # Informative prior for clutch size (assummed to be normally distributed - truncated to min and max)
+p.cs <- 1/pow(sd.cs,2)
 
 ############ Priors for Fish energy parameters ########### 
 # Anchovy
@@ -415,6 +436,9 @@ SM <- (3*10^-6) * SL^3.161
     TEI = TFC * FAE
          
 ## Energy Out (in Kj)
+    # Trip duration - draw from either a one or two day trip duration distribution
+    TD = ifelse(X < p.td24, TD24, TD48)
+
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
@@ -472,17 +496,8 @@ SM <- (3*10^-6) * SL^3.161
     EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
 
     
-    # Energy costs for rearing 1 chick
-    
-    ESC = CE
-    
-    # Energy costs for rearing 2 chick
-    
-    EDC = CE*2
-
-   
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD + ESC
+    TEE = RIC + ROS + TAS + ESD + EFD + (CE*CS)
 
     
     ## Energy Balance (in Kj)
@@ -501,7 +516,7 @@ AE = rbeta(n=1,shape1=jags.data$a.ae, shape2=jags.data$b.ae),
 PCS = rgamma(n=1,jags.data$shape.pc.s, jags.data$rate.pc.s),
 PCI = rgamma(n=1,jags.data$shape.pc.i, jags.data$rate.pc.i), 
 FD = rgamma(n=1,jags.data$shape.fd, jags.data$rate.fd), 
-TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
+#TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
 AEC = rnormTrunc(n=1, mean = m.AEC, sd = sd.AEC, min = min.AEC, max = max.AEC),
 AL = rnormTrunc(n=1, mean = m.AL, sd = sd.AL, min = min.AL, max = max.AL),
 SEC = rnormTrunc(n=1, mean = m.SEC, sd = sd.SEC, min = min.SEC, max = max.SEC),
@@ -510,7 +525,7 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE","ESC", "EDC", "NDF")
+parameters <- c("E.Balance","TEI", "TEE", "TD","CS")
 
 
 # MCMC settings
@@ -524,7 +539,9 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
-hist(mod$sims.list$NDF)
+hist(mod$sims.list$CS)
+
+
 hist(dd_dat$NFD)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
@@ -563,5 +580,22 @@ hist(dd_dat$NFD)
       
       
       
-
+# Plotting prior vs posterior distributions ####
+      par(mfrow = c(1,2)) 
+      # trip duration
+      hist(mod$sims.list$TDT)
+      hist(dd_dat$TD)     
+      
+      # proportion of time diving (all)
+      hist(mod$sims.list$PAD)
+      hist(dd_dat$PTAD)  
+      
+      # number of dives (all)
+      hist(mod$sims.list$NAD)
+      hist(dd_dat$NAD)
+      
+      
+      # total time foraging
+      hist(mod$sims.list$TFT)
+      hist(dd_dat$TFT)  
       
