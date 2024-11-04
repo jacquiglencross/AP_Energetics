@@ -484,7 +484,7 @@ SM <- (3*10^-6) * SL^3.161
     #NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
-
+    # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
 
     
@@ -492,7 +492,7 @@ SM <- (3*10^-6) * SL^3.161
   
     # Energy costs of forage dives
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
-
+    # taken from two equations in Wilson et al (2010), derived from the congeneric Magellanic Penguin
     EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
 
     
