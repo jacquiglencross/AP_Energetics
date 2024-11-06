@@ -525,7 +525,7 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE", "TD","CS")
+parameters <- c("E.Balance","TEI", "TEE", "TD","NFD")
 
 
 # MCMC settings
@@ -539,7 +539,7 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
-hist(mod$sims.list$CS)
+hist(mod$sims.list$NFD)
 
 
 hist(dd_dat$NFD)
@@ -599,3 +599,12 @@ hist(dd_dat$NFD)
       hist(mod$sims.list$TFT)
       hist(dd_dat$TFT)  
       
+      
+m1 <- lm(NFD ~ TFT,data = dd_dat)
+summary(m1)      
+plot(m1)
+plot(residuals(m1))
+plot(dd_dat$NFD, dd_dat$TFT)
+
+
+min(rnorm(1*10^8, 1.2836,0.0947))
