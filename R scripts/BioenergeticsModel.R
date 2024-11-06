@@ -411,23 +411,25 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)  
+    #FAE = (SAE * (1-APD)) + (AAE * APD)  
     #if we want to change APD down 10% (1-(APD*0.9))
-    #FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
+    FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
     
   # Number of foraging dives that encounter prey
     FDEP ~ dbin(m.dep, round(mean(FD)))
     
   # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * (PES * PCS) * FS)
+    #shoals.A = ((FDEP) * (PES * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+    #indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
-  # if we want to change PES up 20% (PES*1.2))
-    #shoals.A = ((FDEP) * ((PES*1.2) * PCS) * FS)
-    #indfish.A = ((FDEP) * ((1-(PES*1.2)) * PCI) * FS)
-  
+  # if we want to change PES up 10% (PES*1.1))
+    shoals.A = ((FDEP*1.1) * ((PES*1.1) * PCS) * FS)
+    indfish.A = ((FDEP*1.1) * ((1-(PES*1.1)) * PCI) * FS)
+  # if we want to change the number of forage dives by 10%
+    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
   
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
@@ -470,18 +472,18 @@ SM <- (3*10^-6) * SL^3.161
       sigma.nfd ~ dunif(0, 100) # standard deviation
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    TF = round(TDT*PFD)
-    NDF = round(alpha + beta*TF)
-    
-    NDA = round(NDF/PFD)
-    NDS = NDA - NDF
-    
-    #if we want to increase PFD by 10% (PFD*1.1)
-    #TF = round(TDT*(PFD*1.1))
+    #TF = round(TDT*PFD)
     #NDF = round(alpha + beta*TF)
     
-    #NDA = round(NDF/(PFD*1.1))
+    #NDA = round(NDF/PFD)
     #NDS = NDA - NDF
+    
+    #if we want to increase PFD by 10% (PFD*1.1)
+    TF = round(TDT*(PFD*1.1))
+    NDF = round(alpha + beta*TF)
+    
+    NDA = round(NDF/(PFD*1.1))
+    NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
@@ -497,11 +499,14 @@ SM <- (3*10^-6) * SL^3.161
 
     
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD + (CE*CS)
+    TEE = RIC + ROS + TAS + ESD + EFD
+
+    # Energy expended on raising chicks 
+    TEC = (CE*CS)
 
     
     ## Energy Balance (in Kj)
-    E.Balance = TEI - TEE
+    E.Balance = TEI - TEE - TEC
 
 ################################################ 
   
@@ -525,7 +530,7 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE", "TD","NFD")
+parameters <- c("E.Balance","TEI", "TEE", "TEC")
 
 
 # MCMC settings
@@ -538,12 +543,12 @@ nc <- 3
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
 print(mod, 5)
-MCMCvis::MCMCplot(object=mod, params = c("E.Balance"),HPD=TRUE,horiz=T)
+(length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance", "TEI", "TEE", "TEC"),HPD=TRUE,horiz=T)
 hist(mod$sims.list$NFD)
 
 
 hist(dd_dat$NFD)
-(length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
 
 
 
