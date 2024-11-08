@@ -411,22 +411,22 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    #FAE = (SAE * (1-APD)) + (AAE * APD)  
+    FAE = (SAE * (1-APD)) + (AAE * APD)  
     #if we want to change APD down 10% (1-(APD*0.9))
-    FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
+    #FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
     
   # Number of foraging dives that encounter prey
     FDEP ~ dbin(m.dep, round(mean(FD)))
     
   # Number anchovy caught when foraging in shoals
-    #shoals.A = ((FDEP) * (PES * PCS) * FS)
+    shoals.A = ((FDEP) * (PES * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    #indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
   # if we want to change PES up 10% (PES*1.1))
-    shoals.A = ((FDEP*1.1) * ((PES*1.1) * PCS) * FS)
-    indfish.A = ((FDEP*1.1) * ((1-(PES*1.1)) * PCI) * FS)
+    #shoals.A = ((FDEP*1.1) * ((PES*1.1) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES*1.1)) * PCI) * FS)
   # if we want to change the number of forage dives by 10%
     #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
     #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
@@ -472,18 +472,18 @@ SM <- (3*10^-6) * SL^3.161
       sigma.nfd ~ dunif(0, 100) # standard deviation
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/PFD)
-    #NDS = NDA - NDF
-    
-    #if we want to increase PFD by 10% (PFD*1.1)
-    TF = round(TDT*(PFD*1.1))
+    TF = round(TDT*PFD)
     NDF = round(alpha + beta*TF)
     
-    NDA = round(NDF/(PFD*1.1))
+    NDA = round(NDF/PFD)
     NDS = NDA - NDF
+    
+    #if we want to increase PFD by 10% (PFD*1.1)
+    #TF = round(TDT*(PFD*1.1))
+    #NDF = round(alpha + beta*TF)
+    
+    #NDA = round(NDF/(PFD*1.1))
+    #NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
@@ -514,7 +514,7 @@ SM <- (3*10^-6) * SL^3.161
     ",file ="AP_FE_Basic.jags")
 
 
-inits <- function() list(   # does this need to include all of the informative priors? ####
+inits <- function() list(   
 PES = rbeta(n=1,shape1=jags.data$a.pes, shape2=jags.data$b.pes), 
 FS = rbeta(n=1,shape1=jags.data$a.fs, shape2=jags.data$b.fs),
 AE = rbeta(n=1,shape1=jags.data$a.ae, shape2=jags.data$b.ae),
