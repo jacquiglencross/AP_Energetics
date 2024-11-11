@@ -6,8 +6,10 @@ pacman::p_load(jagsUI, # wrapper to r2jags
                MCMCvis, # for the whisker plot
                HDInterval, # for highest posterior density intervals
                EnvStats, # For truncated normal distribution
-               dplyr) #data manipulation
+               dplyr, tidyr, #data manipulation
+               ggplot2) # data visualisation
 conflicted::conflict_prefer("predict","stats")
+conflicted::conflicts_prefer(dplyr::filter)
 
 setwd("Data/")
 
@@ -164,10 +166,15 @@ m.dep = pe_dat$PropDivesEncPrey[1]
 # Based on TDR (time-depth recorder) and GPS data from 
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # N = 212 foraging trips.
-m.ptad = pe_dat$PropTimeAllDives[1] # Proportion of time diving (U- and V-shaped dives)
-sd.ptad = pe_dat$PropTimeAllDives[2]
-a.ptad = beta.parameters(m.ptad,sd.ptad)$alpha
-b.ptad = beta.parameters(m.ptad,sd.ptad)$beta
+m.ptad24 = pe_dat$PropTimeAllDives24[1] # Proportion of time diving (U- and V-shaped dives)
+sd.ptad24 = pe_dat$PropTimeAllDives24[2]
+a.ptad24 = beta.parameters(m.ptad24,sd.ptad24)$alpha
+b.ptad24 = beta.parameters(m.ptad24,sd.ptad24)$beta
+
+m.ptad48 = pe_dat$PropTimeAllDives48[1] # Proportion of time diving (U- and V-shaped dives)
+sd.ptad48 = pe_dat$PropTimeAllDives48[2]
+a.ptad48 = beta.parameters(m.ptad48,sd.ptad48)$alpha
+b.ptad48 = beta.parameters(m.ptad48,sd.ptad48)$beta
 
 #m.ptfd = pe_dat$PropTimeForageDives[1] # Proportion of time forage dives (U-shaped dives)
 #sd.ptfd = pe_dat$PropTimeForageDives[2]
@@ -333,7 +340,8 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  min.ce = min.ce, max.ce = max.ce,
                  m.cs = m.cs, sd.cs = sd.cs,
                  min.cs = min.cs, max.cs = max.cs,
-                 a.ptad = a.ptad, b.ptad = b.ptad, 
+                 a.ptad24 = a.ptad24, b.ptad24 = b.ptad24, 
+                 a.ptad48 = a.ptad48, b.ptad48 = b.ptad48, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
                  m.ptrs = m.ptrs,
@@ -371,8 +379,8 @@ TD24 ~ dgamma(shape.td24, rate.td24)T(min.td,1440) # Informative prior for trip 
 TD48 ~ dgamma(shape.td48, rate.td48)T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
-PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.25) # Informative prior for proportion of time at sea spent in all dives
+PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
+PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
@@ -544,7 +552,9 @@ inits <- function() list(
 
 
 parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
-                "PM", "PTAD24", "NDA", "MDF", "MDS", "BTF")
+                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PES", 
+                "FD","PTAD24","PTAD48", "NDA", "MDF", "MDS", "BTF",
+                "OBA", "CE", "CS")
 
 
 # MCMC settings
@@ -602,13 +612,148 @@ hist(mod$sims.list$MDF)
 # Plotting data and prior vs posterior distributions ####
 # load data # 
 Metadata <- read.csv("~/PhD/South Africa/Metadata_GOLD.csv")
+tripstats <- read.csv("E:/Chapter 5 - Energetics/Tripstats.csv") %>%
+  filter(duration_min < (48*60)) %>%
+  mutate(TD24 = ifelse(duration_min < (24*60), duration_min, NA),
+         TD48 = ifelse(duration_min > (24*60), duration_min, NA))
 
+travel_speed <- readRDS("E:/Chapter 5 - Energetics/processed_data/TDRGPS_merged.RDS")  %>%
+  filter(tripcomplete == TRUE) %>%
+  #filter(DiveID == 0) %>%
+  arrange(deployID) %>% #arrange
+  mutate(section = rle(DiveID)$lengths %>% {rep(seq(length(.)), .)}) %>%  #number trips based on changes in TripOrColony
+  mutate(section = as.numeric(section)) %>%  
+  filter(section == 1) %>%
+  group_by(deployID) %>%
+  summarise(travel_speed = mean(speed_msec))
+
+preycaptures <- read.csv(paste0("E:/Chapter 5 - Energetics/processed_data/camera_all_labelled.csv"), header = T) %>%
+  filter(Behavior == "capture attempt") %>%
+  group_by(deployID, Modifier..1) %>%
+  summarise(outcome = n()) %>%
+  ungroup(.) %>%
+  group_by(deployID) %>%
+  summarise(success = outcome[1]/(outcome[1] + outcome[3])) %>%
+  filter(!is.na(success))
+
+diveno <- read.csv(paste0("E:/Chapter 5 - Energetics/processed_data/camera_all_labelled.csv"), header = T) %>%
+  filter(Behavior == "surface" | Behavior == "underwater") %>%
+  group_by(Observation.id) %>%
+  mutate(dive_no = rle(Behavior)$lengths %>% {rep(seq(length(.)), .)}) %>%
+  select(Observation.id, Total.duration, Behavior, deployID, dive_no, Start..s.) %>%
+  mutate(dive_no = as.numeric(dive_no),  #convert trip_num to numeric
+         dive_no = case_when( 
+           Behavior == "surface" ~ 0, #(does not count as a dive)
+           Behavior == "underwater" ~ dive_no ),
+         dive_no = na_if(dive_no, 0),  #change all the zeros to NA's (to help avoid problems with plotting later)
+         dive_no = dense_rank(dive_no)) %>%
+  filter(Behavior == "underwater") %>%
+  select(Observation.id, Start..s., dive_no)
+
+dives <- camera %>%
+  select(Observation.id, Total.duration, deployID, Behavior, Modifier..1, Start..s., Stop..s., Duration..s.) %>%
+  left_join(., diveno, relationship = "many-to-many") %>%
+  filter(Behavior == "underwater" | Behavior == "capture attempt" | Behavior == "prey-encounter") %>%
+  group_by(Observation.id) %>%
+  fill(dive_no) 
+
+#for a given dive which contains prey capture attempt on a school - label all prey captures as on a school unless otherwise specified
+# for prey captures with no prior prey encounter - label as individual fish
+prey_captures <- dives %>%
+  filter(Behavior != "underwater") %>%
+  mutate(prey = case_when(
+    Modifier..1 == "fish_shoal" ~ "shoal",
+    Modifier..1 == "fish_individual" ~ "individual",
+    Behavior == "prey-encounter" & Modifier..1 == "unknown" ~ "individual",
+    Modifier..1 == "squid" ~ "individual",
+    Modifier..1 == NA ~ NA)) %>%
+  group_by(Observation.id, dive_no) %>%
+  fill(prey) %>%
+  mutate(prey = ifelse(is.na(prey) == TRUE, "individual", prey)) %>%
+  filter(Behavior == "capture attempt")
+
+pcpd_shoal <- prey_captures %>%
+  filter(prey == "shoal") %>%
+  group_by(Observation.id, dive_no, deployID) %>%
+  summarise(no_preycap = length(prey)) 
+
+
+pcpd_ind <- prey_captures %>%
+  filter(prey == "individual") %>%
+  group_by(Observation.id, dive_no, deployID) %>%
+  summarise(no_preycap = length(prey))
+
+prey_captures_shoal <- dives %>%
+  filter(Behavior != "underwater") %>%
+  mutate(prey = case_when(
+    Modifier..1 == "fish_shoal" ~ "shoal",
+    Modifier..1 == "fish_individual" ~ "individual",
+    Behavior == "prey-encounter" & Modifier..1 == "unknown" ~ "individual",
+    Modifier..1 == "squid" ~ "individual",
+    Modifier..1 == NA ~ NA)) %>%
+  group_by(Observation.id, dive_no, deployID) %>%
+  fill(prey) %>%
+  mutate(prey = ifelse(is.na(prey) == TRUE, "individual", prey),
+         sameprey = length(unique(prey)),
+         prey1 = ifelse(sameprey == 2, "shoal", prey)) %>%
+  filter(Behavior == "capture attempt") %>%
+  ungroup(.) %>%
+  group_by(deployID, dive_no) %>%
+  summarise(preypd = first(prey1)) %>% 
+  ungroup(.) %>%
+  group_by(deployID) %>%
+  summarise(p_shoal = length(preypd[preypd=="shoal"])/length(preypd))
+
+numdives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
+  filter(deployID != "03_2019R" & deployID != "04_2010D") %>%
+  mutate(Shape = ifelse(botttim < 4, "V", "U")) %>%
+  group_by(deployID) %>%
+  summarise(numdives = max(diveID),
+            foragedives = length(Shape[Shape=="U"]),
+            prop_forage = foragedives/numdives) 
+
+finalaxytdr <- read.csv(paste0("E:/Chapter 5 - Energetics/odba_bottom_ALL.csv"))
+
+
+foragedives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
+  filter(deployID != "03_2019R") %>%
+  mutate(Shape = ifelse(botttim < 4, "V", "U")) %>%
+  filter(Shape == "U") %>%
+  group_by(deployID) %>%
+  summarise(divedur = mean(divetim),
+            depth = mean(maxdep),
+            botttim = mean(botttim),
+            num_dives = length(deployID)) 
+
+searchdives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
+  mutate(Shape = ifelse(botttim < 4, "V", "U")) %>%
+  filter(Shape == "V") %>%
+  group_by(deployID) %>%
+  summarise(divedur = mean(divetim),
+            depth = mean(maxdep)) 
+
+alldives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
+  filter(deployID != "11_2022R" & deployID != "03_2019R") %>%
+  mutate(Shape = ifelse(botttim < 4, "V", "U")) %>%
+  #filter(Shape == "U") %>%
+  group_by(deployID) %>%
+  summarise(totaldivetime = sum(divetim)/60) %>%
+  left_join(., trip.stats) %>%
+  filter(!is.na(duration_min)) %>%
+  mutate(prop_diving = totaldivetime/duration_min)
+
+
+chickenergy <- read.csv("E:/Chapter 5 - Energetics/chick_energy_Bouwhuis_etal.csv")
+
+
+
+# PLOTS ####
 # penguin mass
 ggplot() +
   geom_histogram(data = Metadata, aes(Weight, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dnorm, 
-    args = list(mean = mean(m.pm), sd = sd.pm), 
+    args = list(mean = m.pm, sd = sd.pm), 
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PM),
@@ -616,12 +761,122 @@ ggplot() +
                col = 'pink') +
   theme_classic()  
 
-# proportion of time diving (all)
+# trip duration - 1 day
+
 ggplot() +
-  geom_histogram(data = dd_dat, aes(PTAD, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = tripstats, aes(TD24, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dnorm, 
-    args = list(mean = mean(m.ptad), sd = sd.ptad), 
+    fun = dgamma, 
+    args = list(shape = shape.td24, rate = rate.td24), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$TD24),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic()  
+
+# trip duration - 2 day
+ggplot() +
+  geom_histogram(data = tripstats, aes(TD48, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.td48, rate = rate.td48),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$TD48),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# travel speed 
+ggplot() +
+  geom_histogram(data = travel_speed, aes(travel_speed, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.V, rate = rate.V),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$V),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# Foraging success 
+ggplot() +
+  geom_histogram(data = preycaptures, aes(success, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dbeta, 
+    args = list(a.fs, b.fs), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$FS),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# Prey capture per dive when foraging on a shoal
+ggplot() +
+  geom_histogram(data = pcpd_shoal, aes(no_preycap, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.pc.s, rate = rate.pc.s),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PCS),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+
+# Prey capture per dive when foraigng on a individual prey
+ggplot() +
+  geom_histogram(data = pcpd_ind, aes(no_preycap, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.pc.i, rate = rate.pc.i),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PCI),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+
+# Probability of encountering a shoal 
+ggplot() +
+  geom_histogram(data = prey_captures_shoal, aes(p_shoal, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dbeta, 
+    args = list(a.pes, b.pes), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PES),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+
+
+# number of dives (forage)
+ggplot() +
+  geom_histogram(data = numdives, aes(foragedives, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.fd, rate = rate.fd),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$FD),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# proportion of time diving (all - one day)
+PTAD24 <- alldives %>% filter(T1or2 == "OneDay")
+ggplot() +
+  geom_histogram(data = PTAD24, aes(prop_diving, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dbeta, 
+    args = list(a.ptad24, b.ptad24),
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PTAD24),
@@ -630,12 +885,26 @@ ggplot() +
   theme_classic() 
 
 
+# proportion of time diving (all - two day)
+PTAD48 <- alldives %>% filter(T1or2 == "TwoDay")
+ggplot() +
+  geom_histogram(data = PTAD48, aes(prop_diving, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dbeta, 
+    args = list(a.ptad48, b.ptad48), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PTAD48),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
 # number of dives (all)
 ggplot() +
-  geom_histogram(data = dd_dat, aes(NAD, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = numdives, aes(numdives, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dnorm, 
-    args = list(mean = mean(m.nad), sd = sd.nad), 
+    fun = dgamma, 
+    args = list(shape = shape.nad, rate = rate.nad),
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$NDA),
@@ -645,10 +914,10 @@ ggplot() +
 
 # maximum depth of forage dives
 ggplot() +
-  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = foragedives, aes(depth, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dnorm, 
-    args = list(mean = mean(m.md.f), sd = sd.md.f), 
+    fun = dgamma, 
+    args = list(shape = shape.md.f, rate = rate.md.f),
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$MDF),
@@ -658,10 +927,10 @@ ggplot() +
 
 # maximum depth of search dives
 ggplot() +
-  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = searchdives, aes(depth, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dnorm, 
-    args = list(mean = mean(m.md.s), sd = sd.md.s), 
+    fun = dgamma, 
+    args = list(shape = shape.md.s, rate = rate.md.s),
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$MDS),
@@ -671,13 +940,43 @@ ggplot() +
 
 # bottom time of forage dives
 ggplot() +
-  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = foragedives, aes(botttim, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dnorm, 
-    args = list(mean = mean(m.btf), sd = sd.btf), 
+    fun = dgamma, 
+    args = list(shape = shape.btf, rate = rate.btf),
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$BTF),
                lwd = 1, 
                col = 'pink') +
   theme_classic() 
+
+
+# ODBA
+ggplot() +
+  geom_histogram(data = finalaxytdr, aes(mean, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dgamma, 
+    args = list(shape = shape.odba, rate = rate.odba),
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$OBA),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# Chick energetic requirements 
+ggplot() +
+  geom_histogram(data = chickenergy, aes(energy, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dunif, 
+    args = list(min.ce, max.ce), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$CE),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+
+#END ####
