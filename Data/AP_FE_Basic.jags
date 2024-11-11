@@ -13,8 +13,8 @@ TD24 ~ dgamma(shape.td24, rate.td24)T(min.td,1440) # Informative prior for trip 
 TD48 ~ dgamma(shape.td48, rate.td48)T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
-PTAD24 ~ dbeta(a.ptad, b.ptad)T(0.1,0.6) # Informative prior for proportion of time at sea spent in all dives
-PTAD48 ~ dbeta(a.ptad, b.ptad)T(0.03,0.25) # Informative prior for proportion of time at sea spent in all dives
+PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
+PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
@@ -144,23 +144,20 @@ SM <- (3*10^-6) * SL^3.161
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
 
-    # Energy expended on raising chicks 
-    TEC = (CE*CS)
-
     
-    ## Energy Balance (in Kj)
+    ## Net energy without raising chicks(in Kj)
     E.Balance0 = TEI - TEE 
     
         
-    ## Energy Balance (in Kj)
+    ## Net energy after raising one chick (in Kj)
     E.Balance1 = TEI - TEE - CE
     
         
-    ## Energy Balance (in Kj)
-    E.BalanceM = TEI - TEE - TEC
+    ## Net energy after raising mean clutch size (in Kj)
+    E.BalanceM = TEI - TEE - (CE*CS)
 
     
-    ## Energy Balance (in Kj)
+    ## Net energy after raising two chicks (in Kj)
     E.Balance2 = TEI - TEE - (CE*2)
 
 
