@@ -67,10 +67,12 @@ SM <- (3*10^-6) * SL^3.161
   # Number anchovy caught when foraging on indivduals
     indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
-  # if we want to change PES up 20% (PES*1.2))
-    #shoals.A = ((FDEP) * ((PES*1.2) * PCS) * FS)
-    #indfish.A = ((FDEP) * ((1-(PES*1.2)) * PCI) * FS)
-  
+  # if we want to change PES up 10% (PES*1.1))
+    #shoals.A = ((FDEP*1.1) * ((PES*1.1) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES*1.1)) * PCI) * FS)
+  # if we want to change the number of forage dives by 10%
+    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
   
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
@@ -127,7 +129,7 @@ SM <- (3*10^-6) * SL^3.161
     #NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
-
+    # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
 
     
@@ -135,16 +137,34 @@ SM <- (3*10^-6) * SL^3.161
   
     # Energy costs of forage dives
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
-
+    # taken from two equations in Wilson et al (2010), derived from the congeneric Magellanic Penguin
     EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
 
     
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD + (CE*CS)
+    TEE = RIC + ROS + TAS + ESD + EFD
+
+    # Energy expended on raising chicks 
+    TEC = (CE*CS)
 
     
     ## Energy Balance (in Kj)
-    E.Balance = TEI - TEE
+    E.Balance0 = TEI - TEE 
+    
+        
+    ## Energy Balance (in Kj)
+    E.Balance1 = TEI - TEE - CE
+    
+        
+    ## Energy Balance (in Kj)
+    E.BalanceM = TEI - TEE - TEC
+
+    
+    ## Energy Balance (in Kj)
+    E.Balance2 = TEI - TEE - (CE*2)
+
+
+
 
 ################################################ 
   
