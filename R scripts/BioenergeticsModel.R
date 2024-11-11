@@ -54,6 +54,7 @@ RMR.w = 11.3
 m.pm = pe_dat$PengMass[1]
 sd.pm = pe_dat$PengMass[2]
 
+
 ### Assimilation efficiency (proportion) ###
 # mean and sd based on one value for adults from Nagy et al. 1984 
 # five values for growing chicks (0.736 to 0.793) from Table 2 of Cooper 1984
@@ -501,12 +502,24 @@ SM <- (3*10^-6) * SL^3.161
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
 
-    # Energy expended on raising chicks 
-    TEC = (CE*CS)
+    
+    ## Net energy without raising chicks(in Kj)
+    E.Balance0 = TEI - TEE 
+    
+        
+    ## Net energy after raising one chick (in Kj)
+    E.Balance1 = TEI - TEE - CE
+    
+        
+    ## Net energy after raising mean clutch size (in Kj)
+    E.BalanceM = TEI - TEE - (CE*CS)
 
     
-    ## Energy Balance (in Kj)
-    E.Balance = TEI - TEE - TEC
+    ## Net energy after raising two chicks (in Kj)
+    E.Balance2 = TEI - TEE - (CE*2)
+
+
+
 
 ################################################ 
   
@@ -530,7 +543,8 @@ alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE", "TEC")
+parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
+                "PM", "PTAD24", "NDA", "MDF", "MDS", "BTF")
 
 
 # MCMC settings
@@ -544,8 +558,8 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
-MCMCvis::MCMCplot(object=mod, params = c("E.Balance", "TEI", "TEE", "TEC"),HPD=TRUE,horiz=T)
-hist(mod$sims.list$NFD)
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2"),HPD=TRUE,horiz=T)
+plot(density(mod$sims.list$NAD))
 
 
 hist(dd_dat$NFD)
@@ -585,31 +599,86 @@ hist(dd_dat$NFD)
       
       
       
-# Plotting prior vs posterior distributions ####
-      par(mfrow = c(1,2)) 
-      # trip duration
-      hist(mod$sims.list$TDT)
-      hist(dd_dat$TD)     
+# Plotting data and prior vs posterior distributions ####
+      # load data # 
+      Metadata <- read.csv("~/PhD/South Africa/Metadata_GOLD.csv")
+      
+      # penguin mass
+      ggplot() +
+        geom_histogram(data = Metadata, aes(Weight, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.pm), sd = sd.pm), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$PM),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic()  
       
       # proportion of time diving (all)
-      hist(mod$sims.list$PAD)
-      hist(dd_dat$PTAD)  
+      ggplot() +
+        geom_histogram(data = dd_dat, aes(PTAD, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.ptad), sd = sd.ptad), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$PTAD24),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic() 
+
       
       # number of dives (all)
-      hist(mod$sims.list$NAD)
-      hist(dd_dat$NAD)
+      ggplot() +
+        geom_histogram(data = dd_dat, aes(NAD, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.nad), sd = sd.nad), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$NDA),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic() 
       
+      # maximum depth of forage dives
+      ggplot() +
+        #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.md.f), sd = sd.md.f), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$MDF),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic() 
       
-      # total time foraging
-      hist(mod$sims.list$TFT)
-      hist(dd_dat$TFT)  
+      # maximum depth of search dives
+      ggplot() +
+        #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.md.s), sd = sd.md.s), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$MDS),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic() 
       
+      # bottom time of forage dives
+      ggplot() +
+        #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+        stat_function(
+          fun = dnorm, 
+          args = list(mean = mean(m.btf), sd = sd.btf), 
+          lwd = 1, 
+          col = '#8B0A50') +
+        geom_density(aes(x = mod$sims.list$BTF),
+                     lwd = 1, 
+                     col = 'pink') +
+        theme_classic() 
       
-m1 <- lm(NFD ~ TFT,data = dd_dat)
-summary(m1)      
-plot(m1)
-plot(residuals(m1))
-plot(dd_dat$NFD, dd_dat$TFT)
-
-
-min(rnorm(1*10^8, 1.2836,0.0947))
