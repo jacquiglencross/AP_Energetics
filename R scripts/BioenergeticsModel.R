@@ -14,7 +14,7 @@ setwd("Data/")
 
 pe_dat <- read.csv('df_energetics.csv', header = T)
 dd_dat <- read.csv('dive_data.csv', header = T)
-  head(pe_dat)
+head(pe_dat)
 head(dd_dat)
 
 set.seed(1234)
@@ -53,6 +53,7 @@ RMR.w = 11.3
 # N = 478 birds weighed
 m.pm = pe_dat$PengMass[1]
 sd.pm = pe_dat$PengMass[2]
+
 
 ### Assimilation efficiency (proportion) ###
 # mean and sd based on one value for adults from Nagy et al. 1984 
@@ -354,7 +355,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
 
 
 # JAGS model:
-  
+
 cat("
     model { 
     
@@ -501,12 +502,24 @@ SM <- (3*10^-6) * SL^3.161
     # Total Energy expended 
     TEE = RIC + ROS + TAS + ESD + EFD
 
-    # Energy expended on raising chicks 
-    TEC = (CE*CS)
+    
+    ## Net energy without raising chicks(in Kj)
+    E.Balance0 = TEI - TEE 
+    
+        
+    ## Net energy after raising one chick (in Kj)
+    E.Balance1 = TEI - TEE - CE
+    
+        
+    ## Net energy after raising mean clutch size (in Kj)
+    E.BalanceM = TEI - TEE - (CE*CS)
 
     
-    ## Energy Balance (in Kj)
-    E.Balance = TEI - TEE - TEC
+    ## Net energy after raising two chicks (in Kj)
+    E.Balance2 = TEI - TEE - (CE*2)
+
+
+
 
 ################################################ 
   
@@ -515,22 +528,23 @@ SM <- (3*10^-6) * SL^3.161
 
 
 inits <- function() list(   
-PES = rbeta(n=1,shape1=jags.data$a.pes, shape2=jags.data$b.pes), 
-FS = rbeta(n=1,shape1=jags.data$a.fs, shape2=jags.data$b.fs),
-AE = rbeta(n=1,shape1=jags.data$a.ae, shape2=jags.data$b.ae),
-PCS = rgamma(n=1,jags.data$shape.pc.s, jags.data$rate.pc.s),
-PCI = rgamma(n=1,jags.data$shape.pc.i, jags.data$rate.pc.i), 
-FD = rgamma(n=1,jags.data$shape.fd, jags.data$rate.fd), 
-#TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
-AEC = rnormTrunc(n=1, mean = m.AEC, sd = sd.AEC, min = min.AEC, max = max.AEC),
-AL = rnormTrunc(n=1, mean = m.AL, sd = sd.AL, min = min.AL, max = max.AL),
-SEC = rnormTrunc(n=1, mean = m.SEC, sd = sd.SEC, min = min.SEC, max = max.SEC),
-SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
-alpha = rnorm(1,0), beta = rnorm(1,0)
+  PES = rbeta(n=1,shape1=jags.data$a.pes, shape2=jags.data$b.pes), 
+  FS = rbeta(n=1,shape1=jags.data$a.fs, shape2=jags.data$b.fs),
+  AE = rbeta(n=1,shape1=jags.data$a.ae, shape2=jags.data$b.ae),
+  PCS = rgamma(n=1,jags.data$shape.pc.s, jags.data$rate.pc.s),
+  PCI = rgamma(n=1,jags.data$shape.pc.i, jags.data$rate.pc.i), 
+  FD = rgamma(n=1,jags.data$shape.fd, jags.data$rate.fd), 
+  #TD = rgamma(n=1,jags.data$shape.td, jags.data$rate.td),
+  AEC = rnormTrunc(n=1, mean = m.AEC, sd = sd.AEC, min = min.AEC, max = max.AEC),
+  AL = rnormTrunc(n=1, mean = m.AL, sd = sd.AL, min = min.AL, max = max.AL),
+  SEC = rnormTrunc(n=1, mean = m.SEC, sd = sd.SEC, min = min.SEC, max = max.SEC),
+  SL = rnormTrunc(n=1, mean = m.SL, sd = sd.SL, min = min.SL, max = max.SL),
+  alpha = rnorm(1,0), beta = rnorm(1,0)
 ) 
 
 
-parameters <- c("E.Balance","TEI", "TEE", "TEC")
+parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
+                "PM", "PTAD24", "NDA", "MDF", "MDS", "BTF")
 
 
 # MCMC settings
@@ -544,8 +558,8 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
-MCMCvis::MCMCplot(object=mod, params = c("E.Balance", "TEI", "TEE", "TEC"),HPD=TRUE,horiz=T)
-hist(mod$sims.list$NFD)
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2"),HPD=TRUE,horiz=T)
+plot(density(mod$sims.list$NAD))
 
 
 hist(dd_dat$NFD)
@@ -555,61 +569,115 @@ hist(dd_dat$NFD)
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
 # Steinfurth & Underhill 2011 (https://www.rfalliance.org.za/wp-content/uploads/2022/12/Steinfurth-Underhill-2011-Project-Report-Energy-requirements-of-African-penguins.pdf)
-  # Energy cost for a 48 hrs period:
-  # Where energy expenditure on land (from DLW) was 361.6 kj/day/kg
-  # and energy expenditure at sea was 1491.2 kj/day/kg
-   a = (1491.2*2.742*(m.td*60)/d.sec) # energy while at sea
-   b = (361.6*2.742)*(1+(1-((m.td*60)/d.sec))) # energy while on land
-   a+b
-   # 3645.5 kJ
+# Energy cost for a 48 hrs period:
+# Where energy expenditure on land (from DLW) was 361.6 kj/day/kg
+# and energy expenditure at sea was 1491.2 kj/day/kg
+a = (1491.2*2.742*(m.td*60)/d.sec) # energy while at sea
+b = (361.6*2.742)*(1+(1-((m.td*60)/d.sec))) # energy while on land
+a+b
+# 3645.5 kJ
 
 # Simple calculation based on values in Wilson et al. 2018 (https://doi.org/10.1016/j.cub.2018.10.034)
-  # Energy cost for a 48 hrs period:
-  # where RMR on land = 14.5 W, RMR at sea = 11.3 W per kg and cost of foraging - 44 W
-      c = (11.3*2.742)*((m.td*60)/1000)*0.32 # energy while resting at sea (0.32 is prop. time at surface in our GPS data)
-      d = (44)*((m.td*60)/1000)*(1-0.32) # energy while foraging at sea
-      e = ((14.5 * ((2*d.sec)-(m.td*60)))/1000) # energy while on land
-      c+d+e
-    # 3680.5 kJ      
+# Energy cost for a 48 hrs period:
+# where RMR on land = 14.5 W, RMR at sea = 11.3 W per kg and cost of foraging - 44 W
+c = (11.3*2.742)*((m.td*60)/1000)*0.32 # energy while resting at sea (0.32 is prop. time at surface in our GPS data)
+d = (44)*((m.td*60)/1000)*(1-0.32) # energy while foraging at sea
+e = ((14.5 * ((2*d.sec)-(m.td*60)))/1000) # energy while on land
+c+d+e
+# 3680.5 kJ      
 
 # Simple calculation based on values in Nagy et al. 1984 (https://www.jstor.org/stable/1939143)
-  # Energy cost for a 48 hrs period:
-  # where RMR on land = 14.4 W, FMR at sea = 33.8 W
-    ((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
-  # 3388.0 kJ
-    
-
-      mod$sims.list$TD[1:10]
-      mod$sims.list$TDT[1:10]
-      hist(mod$sims.list$MDF)
-      
-      
-      
-# Plotting prior vs posterior distributions ####
-      par(mfrow = c(1,2)) 
-      # trip duration
-      hist(mod$sims.list$TDT)
-      hist(dd_dat$TD)     
-      
-      # proportion of time diving (all)
-      hist(mod$sims.list$PAD)
-      hist(dd_dat$PTAD)  
-      
-      # number of dives (all)
-      hist(mod$sims.list$NAD)
-      hist(dd_dat$NAD)
-      
-      
-      # total time foraging
-      hist(mod$sims.list$TFT)
-      hist(dd_dat$TFT)  
-      
-      
-m1 <- lm(NFD ~ TFT,data = dd_dat)
-summary(m1)      
-plot(m1)
-plot(residuals(m1))
-plot(dd_dat$NFD, dd_dat$TFT)
+# Energy cost for a 48 hrs period:
+# where RMR on land = 14.4 W, FMR at sea = 33.8 W
+((33.8*(m.td*60))/1000) + ((14.4 * ((2*d.sec)-(m.td*60)))/1000)
+# 3388.0 kJ
 
 
-min(rnorm(1*10^8, 1.2836,0.0947))
+mod$sims.list$TD[1:10]
+mod$sims.list$TDT[1:10]
+hist(mod$sims.list$MDF)
+
+
+
+# Plotting data and prior vs posterior distributions ####
+# load data # 
+Metadata <- read.csv("~/PhD/South Africa/Metadata_GOLD.csv")
+
+# penguin mass
+ggplot() +
+  geom_histogram(data = Metadata, aes(Weight, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.pm), sd = sd.pm), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PM),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic()  
+
+# proportion of time diving (all)
+ggplot() +
+  geom_histogram(data = dd_dat, aes(PTAD, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.ptad), sd = sd.ptad), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$PTAD24),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+
+# number of dives (all)
+ggplot() +
+  geom_histogram(data = dd_dat, aes(NAD, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.nad), sd = sd.nad), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$NDA),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# maximum depth of forage dives
+ggplot() +
+  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.md.f), sd = sd.md.f), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$MDF),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# maximum depth of search dives
+ggplot() +
+  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.md.s), sd = sd.md.s), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$MDS),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
+
+# bottom time of forage dives
+ggplot() +
+  #geom_histogram(data = dd_dat, aes(TFT, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dnorm, 
+    args = list(mean = mean(m.btf), sd = sd.btf), 
+    lwd = 1, 
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$BTF),
+               lwd = 1, 
+               col = 'pink') +
+  theme_classic() 
