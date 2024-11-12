@@ -8,8 +8,8 @@ pacman::p_load(jagsUI, # wrapper to r2jags
                EnvStats, # For truncated normal distribution
                dplyr, tidyr, #data manipulation
                ggplot2) # data visualisation
-conflicted::conflict_prefer("predict","stats")
-conflicted::conflicts_prefer(dplyr::filter)
+
+conflicted::conflicts_prefer(dplyr::filter, stats::predict)
 
 setwd("Data/")
 
@@ -237,8 +237,8 @@ shape.btf = ((m.btf)^2/(sd.btf)^2)
 rate.btf = m.btf/(sd.btf)^2
 
 # Gamma distributed - based on accelerometer data from 
-# Robben Island 2017 to 2019, and 2022. # need to add 2023 to 2024 #### 
-#62 forgaging dives
+# Robben Island 2017 to 2019, and 2022 to 2024 #### 
+# n forgaging dives
 m.odba = pe_dat$ODBA_bottom[1] # Mean ODBA in the bottom section of the dive for forage dives
 sd.odba = pe_dat$ODBA_bottom[2]
 shape.odba = ((m.odba)^2/(sd.odba)^2) #check distribution ####
@@ -414,38 +414,6 @@ AM <- (6*10^-6) * AL^2.992
 SM <- (3*10^-6) * SL^3.161
 ############ Model Likelihood ############
 
-## Energy In: 
-  # Energy assimilated per anchovy caught (AAE)
-    AAE = (AEC * AM * AE)
-  # Energy assimilated per sardine caught (SAE)
-    SAE = (SEC * SM * AE)
-  # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)  
-    #if we want to change APD down 10% (1-(APD*0.9))
-    #FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
-    
-  # Number of foraging dives that encounter prey
-    FDEP ~ dbin(m.dep, round(mean(FD)))
-    
-  # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * (PES * PCS) * FS)
-  
-  # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
-  
-  # if we want to change PES up 10% (PES*1.1))
-    #shoals.A = ((FDEP*1.1) * ((PES*1.1) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES*1.1)) * PCI) * FS)
-  # if we want to change the number of forage dives by 10%
-    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
-  
-  # Total Fish Caught (number)
-    TFC = shoals.A + indfish.A
-  
-  # Total Energy in (kj)
-    TEI = TFC * FAE
-         
 ## Energy Out (in Kj)
     # Trip duration - draw from either a one or two day trip duration distribution
     TD = ifelse(X < p.td24, TD24, TD48)
@@ -487,11 +455,11 @@ SM <- (3*10^-6) * SL^3.161
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (PFD*1.1)
-    #TF = round(TDT*(PFD*1.1))
+    #if we want to increase PFD by 10% (NDF*1.1)
+    #TF = round(TDT*PFD)
     #NDF = round(alpha + beta*TF)
     
-    #NDA = round(NDF/(PFD*1.1))
+    #NDA = round(NDF/(PFD))
     #NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
@@ -511,6 +479,41 @@ SM <- (3*10^-6) * SL^3.161
     TEE = RIC + ROS + TAS + ESD + EFD
 
     
+    
+    ## Energy In: 
+  # Energy assimilated per anchovy caught (AAE)
+    AAE = (AEC * AM * AE)
+  # Energy assimilated per sardine caught (SAE)
+    SAE = (SEC * SM * AE)
+  # Energy assimilated per fish caught
+    FAE = (SAE * (1-APD)) + (AAE * APD)  
+    #if we want to change APD down 10% (1-(APD*0.9))
+    #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
+    
+  # Number of foraging dives that encounter prey
+    #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
+    FDEP = round(m.dep * NDF)
+    
+  # Number anchovy caught when foraging in shoals
+    shoals.A = ((FDEP) * (PES * PCS) * FS)
+  
+  # Number anchovy caught when foraging on indivduals
+    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+  
+  # if we want to change PES up 10% (PES*1.1))
+    #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
+    #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
+  # if we want to change the number of forage dives by 10%
+    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
+  
+  # Total Fish Caught (number)
+    TFC = shoals.A + indfish.A
+  
+  # Total Energy in (kj)
+    TEI = TFC * FAE
+         
+
     ## Net energy without raising chicks(in Kj)
     E.Balance0 = TEI - TEE 
     
@@ -552,9 +555,7 @@ inits <- function() list(
 
 
 parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
-                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PES", 
-                "FD","PTAD24","PTAD48", "NDA", "MDF", "MDS", "BTF",
-                "OBA", "CE", "CS")
+                "NDF", "FDEP")
 
 
 # MCMC settings
@@ -567,10 +568,12 @@ nc <- 3
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
 print(mod, 5)
-(length(mod$sims.list$E.Balance[mod$sims.list$E.Balance<0])/length(mod$sims.list$E.Balance))*100
-MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2"),HPD=TRUE,horiz=T)
-plot(density(mod$sims.list$NAD))
+(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0<0])/length(mod$sims.list$E.Balance0))*100
+(length(mod$sims.list$E.BalanceM[mod$sims.list$E.BalanceM<0])/length(mod$sims.list$E.BalanceM))*100
 
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2"),HPD=TRUE,horiz=T)
+plot(density(mod$sims.list$FDEP))
+plot(density(mod$sims.list$FDEP2))
 
 hist(dd_dat$NFD)
 
