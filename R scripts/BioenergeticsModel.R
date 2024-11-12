@@ -555,13 +555,15 @@ inits <- function() list(
 
 
 parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
-                "NDF", "FDEP")
+                "NDF", "APD","PES",
+                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
+                "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
 
 
 # MCMC settings
-ni <- 25000
+ni <- 250000
 nt <- 1
-nb <- 5000
+nb <- 50000
 nc <- 3
 
 # Call JAGS from R
@@ -653,7 +655,7 @@ diveno <- read.csv(paste0("E:/Chapter 5 - Energetics/processed_data/camera_all_l
   filter(Behavior == "underwater") %>%
   select(Observation.id, Start..s., dive_no)
 
-dives <- camera %>%
+dives <- read.csv(paste0("E:/Chapter 5 - Energetics/processed_data/camera_all_labelled.csv"), header = T) %>%
   select(Observation.id, Total.duration, deployID, Behavior, Modifier..1, Start..s., Stop..s., Duration..s.) %>%
   left_join(., diveno, relationship = "many-to-many") %>%
   filter(Behavior == "underwater" | Behavior == "capture attempt" | Behavior == "prey-encounter") %>%
@@ -734,6 +736,11 @@ searchdives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
   group_by(deployID) %>%
   summarise(divedur = mean(divetim),
             depth = mean(maxdep)) 
+trip.stats <- read.csv(paste0("E:/Chapter 5 - Energetics/Tripstats.csv")) %>%
+  dplyr::select(deployID, duration_min) %>%
+  filter(deployID != "11_2022R") %>%
+  filter(duration_min < (48*60)) %>%
+  mutate(T1or2 = ifelse(duration_min < 24*60, "OneDay", "TwoDay"))
 
 alldives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
   filter(deployID != "11_2022R" & deployID != "03_2019R") %>%
@@ -752,7 +759,7 @@ chickenergy <- read.csv("E:/Chapter 5 - Energetics/chick_energy_Bouwhuis_etal.cs
 
 # PLOTS ####
 # penguin mass
-ggplot() +
+figa<- ggplot() +
   geom_histogram(data = Metadata, aes(Weight, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dnorm, 
@@ -764,9 +771,11 @@ ggplot() +
                col = 'pink') +
   theme_classic()  
 
+ggsave(figa, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PenguinMass.png"), width = 3, height = 2)
+
 # trip duration - 1 day
 
-ggplot() +
+figb<- ggplot() +
   geom_histogram(data = tripstats, aes(TD24, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -778,8 +787,10 @@ ggplot() +
                col = 'pink') +
   theme_classic()  
 
+ggsave(figb, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/TripDur24.png"), width = 3, height = 2)
+
 # trip duration - 2 day
-ggplot() +
+figc<- ggplot() +
   geom_histogram(data = tripstats, aes(TD48, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -791,8 +802,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figc, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/TripDur48.png"), width = 3, height = 2)
+
 # travel speed 
-ggplot() +
+figd<- ggplot() +
   geom_histogram(data = travel_speed, aes(travel_speed, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -804,8 +817,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figd, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/TravelSpeed.png"), width = 3, height = 2)
+
 # Foraging success 
-ggplot() +
+fige<- ggplot() +
   geom_histogram(data = preycaptures, aes(success, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dbeta, 
@@ -817,8 +832,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(fige, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ForagingSuccess.png"), width = 3, height = 2)
+
 # Prey capture per dive when foraging on a shoal
-ggplot() +
+figf<- ggplot() +
   geom_histogram(data = pcpd_shoal, aes(no_preycap, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -830,9 +847,11 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figf, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PreyCaptureShoal.png"), width = 3, height = 2)
+
 
 # Prey capture per dive when foraigng on a individual prey
-ggplot() +
+figg<- ggplot() +
   geom_histogram(data = pcpd_ind, aes(no_preycap, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -844,9 +863,11 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figg, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PreyCaptureIndividual.png"), width = 3, height = 2)
+
 
 # Probability of encountering a shoal 
-ggplot() +
+figh<- ggplot() +
   geom_histogram(data = prey_captures_shoal, aes(p_shoal, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dbeta, 
@@ -858,24 +879,13 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figh, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ProbEncouterShoal.png"), width = 3, height = 2)
 
 
-# number of dives (forage)
-ggplot() +
-  geom_histogram(data = numdives, aes(foragedives, y = after_stat(density)), fill = "lightgrey") +
-  stat_function(
-    fun = dgamma, 
-    args = list(shape = shape.fd, rate = rate.fd),
-    lwd = 1, 
-    col = '#8B0A50') +
-  geom_density(aes(x = mod$sims.list$FD),
-               lwd = 1, 
-               col = 'pink') +
-  theme_classic() 
 
 # proportion of time diving (all - one day)
 PTAD24 <- alldives %>% filter(T1or2 == "OneDay")
-ggplot() +
+figi<- ggplot() +
   geom_histogram(data = PTAD24, aes(prop_diving, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dbeta, 
@@ -887,10 +897,12 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figi, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PropTimeAllDives24.png"), width = 3, height = 2)
+
 
 # proportion of time diving (all - two day)
 PTAD48 <- alldives %>% filter(T1or2 == "TwoDay")
-ggplot() +
+figj<- ggplot() +
   geom_histogram(data = PTAD48, aes(prop_diving, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dbeta, 
@@ -902,8 +914,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figj, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PropTimeAllDives48.png"), width = 3, height = 2)
+
 # number of dives (all)
-ggplot() +
+figk<- ggplot() +
   geom_histogram(data = numdives, aes(numdives, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -915,8 +929,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figk, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/NumberAllDives.png"), width = 3, height = 2)
+
 # maximum depth of forage dives
-ggplot() +
+figl<- ggplot() +
   geom_histogram(data = foragedives, aes(depth, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -928,8 +944,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figl, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/MaxDepthForage.png"), width = 3, height = 2)
+
 # maximum depth of search dives
-ggplot() +
+figm<- ggplot() +
   geom_histogram(data = searchdives, aes(depth, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -941,8 +959,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figm, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/MaxDepthSearch.png"), width = 3, height = 2)
+
 # bottom time of forage dives
-ggplot() +
+fign<- ggplot() +
   geom_histogram(data = foragedives, aes(botttim, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -954,9 +974,11 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(fign, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/BottomTimeForage.png"), width = 3, height = 2)
+
 
 # ODBA
-ggplot() +
+figo<- ggplot() +
   geom_histogram(data = finalaxytdr, aes(mean, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dgamma, 
@@ -968,8 +990,10 @@ ggplot() +
                col = 'pink') +
   theme_classic() 
 
+ggsave(figo, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ODBA.png"), width = 3, height = 2)
+
 # Chick energetic requirements 
-ggplot() +
+figp<- ggplot() +
   geom_histogram(data = chickenergy, aes(energy, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
     fun = dunif, 
@@ -980,6 +1004,8 @@ ggplot() +
                lwd = 1, 
                col = 'pink') +
   theme_classic() 
+
+ggsave(figp, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ChickEnergy.png"), width = 3, height = 2)
 
 
 #END ####
