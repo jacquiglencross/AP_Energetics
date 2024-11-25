@@ -84,18 +84,12 @@ SM <- (3*10^-6) * SL^3.161
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
     TF = round(TDT*PFD)
-    NDF = round(alpha + beta*TF)
+    NDF = round((alpha + beta*TF)*1.1)
     
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (NDF
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/(PFD))
-    #NDS = NDA - NDF
-    
+
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
@@ -120,16 +114,17 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)
+    FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
     
   # Number of foraging dives that encounter prey
+    #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
     FDEP = round(m.dep * NDF)
     
   # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * (PES * PCS) * FS)
+    shoals.A = ((FDEP) * ((PES*1.1) * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
+    indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
   
 
   
