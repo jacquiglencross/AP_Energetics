@@ -555,9 +555,10 @@ inits <- function() list(
 
 
 parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
-                "NDF", "APD","PES",
-                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
-                "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
+                "TEI", "TEE")
+               # "NDF", "APD","PES",
+               # "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
+               # "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
 
 
 # MCMC settings
@@ -570,10 +571,11 @@ nc <- 3
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
 print(mod, 5)
-(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0<0])/length(mod$sims.list$E.Balance0))*100
-(length(mod$sims.list$E.BalanceM[mod$sims.list$E.BalanceM<0])/length(mod$sims.list$E.BalanceM))*100
+(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
+(length(mod$sims.list$E.Balance1[mod$sims.list$E.Balance1>0])/length(mod$sims.list$E.Balance1))*100
+(length(mod$sims.list$E.Balance2[mod$sims.list$E.Balance2>0])/length(mod$sims.list$E.Balance2))*100
 
-MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2"),HPD=TRUE,horiz=T)
+MCMCvis::MCMCplot(object=mod, params = c("E.Balance0","E.Balance1","E.Balance2"),HPD=TRUE,horiz=T, labels = c("No chicks","One chick","Two chicks"))
 plot(density(mod$sims.list$FDEP))
 plot(density(mod$sims.list$FDEP2))
 

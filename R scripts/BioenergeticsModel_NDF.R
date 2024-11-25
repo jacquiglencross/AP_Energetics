@@ -446,17 +446,12 @@ SM <- (3*10^-6) * SL^3.161
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
     TF = round(TDT*PFD)
-    NDF = round((alpha + beta*TF)*0.9)
+    NDF = round((alpha + beta*TF)*1.1)
     
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (NDF
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/(PFD))
-    #NDS = NDA - NDF
+
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
@@ -567,5 +562,4 @@ nc <- 3
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
 print(mod, 5)
-(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0<0])/length(mod$sims.list$E.Balance0))*100
-(length(mod$sims.list$E.BalanceM[mod$sims.list$E.BalanceM<0])/length(mod$sims.list$E.BalanceM))*100
+(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100

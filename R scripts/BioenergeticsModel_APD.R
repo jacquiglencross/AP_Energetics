@@ -560,5 +560,4 @@ nc <- 3
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
 
 print(mod, 5)
-(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0<0])/length(mod$sims.list$E.Balance0))*100
-(length(mod$sims.list$E.BalanceM[mod$sims.list$E.BalanceM<0])/length(mod$sims.list$E.BalanceM))*100
+(length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
