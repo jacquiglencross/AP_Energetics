@@ -554,8 +554,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
-                "TEI", "TEE")
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2")
                # "NDF", "APD","PES",
                # "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
                # "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
@@ -581,7 +580,18 @@ plot(density(mod$sims.list$FDEP2))
 
 hist(dd_dat$NFD)
 
+base0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
+base1 <- data.frame(value = mod$sims.list$E.Balance1,  Parameter = "OneChick")
+base2 <- data.frame(value = mod$sims.list$E.Balance2,  Parameter = "TwoChicks")
 
+
+df <-  as_tibble(rbind(base0, base1, base2))
+dfsum <- df %>%
+  group_by(Chicks) %>%
+  summarise(Median = median(NetEnergy),
+            Mean = mean(NetEnergy))
+ggplot() +
+  geom_violin(data = df, aes(x = NetEnergy, y = Chicks)) 
 
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
