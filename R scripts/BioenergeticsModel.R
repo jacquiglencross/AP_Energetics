@@ -584,14 +584,22 @@ base0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
 base1 <- data.frame(value = mod$sims.list$E.Balance1,  Parameter = "OneChick")
 base2 <- data.frame(value = mod$sims.list$E.Balance2,  Parameter = "TwoChicks")
 
-
-df <-  as_tibble(rbind(base0, base1, base2))
+df <- rbind(base0, base1, base2)
 dfsum <- df %>%
-  group_by(Chicks) %>%
-  summarise(Median = median(NetEnergy),
-            Mean = mean(NetEnergy))
+  group_by(Parameter) %>%
+  summarise(Median = median(value),
+            Mean = mean(value),
+            Min2.5 = quantile(value, probs = 0.025),
+            Max97.5 = quantile(value, probs = 0.975),
+            Q25 = quantile(value, probs = 0.25),
+            Q75 = quantile(value, probs = 0.75))
+saveRDS(dfsum, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
 ggplot() +
-  geom_violin(data = df, aes(x = NetEnergy, y = Chicks)) 
+  geom_point(data = dfsum, aes(x = Mean, y = Parameter), size = 4) +
+  geom_segment(data = dfsum, aes(x = Q25, xend = Q75, y = Parameter, yend = Parameter), size = 2)+
+  geom_segment(data = dfsum, aes(x = Min2.5, xend = Max97.5, y = Parameter, yend = Parameter), size = 1) +
+  geom_vline(xintercept = 0, col = "grey", linetype = "dashed") +
+  theme_classic()
 
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from

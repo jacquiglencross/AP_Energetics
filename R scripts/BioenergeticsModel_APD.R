@@ -561,3 +561,19 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
+
+
+APD0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
+APD1 <- data.frame(value = mod$sims.list$E.Balance1,  Parameter = "OneChick")
+APD2 <- data.frame(value = mod$sims.list$E.Balance2,  Parameter = "TwoChicks")
+
+df <- rbind(APD0, APD1, APD2)
+dfsum <- df %>%
+  group_by(Parameter) %>%
+  summarise(Median = median(value),
+            Mean = mean(value),
+            Min2.5 = quantile(value, probs = 0.025),
+            Max97.5 = quantile(value, probs = 0.975),
+            Q25 = quantile(value, probs = 0.25),
+            Q75 = quantile(value, probs = 0.75))
+saveRDS(dfsum, file = paste0("~/PhD/Energetics model/APDmodelOutput.RDS"))
