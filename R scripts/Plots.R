@@ -25,10 +25,10 @@ df <- rbind(APD, PES, NDF, base, all) %>%
 # thin lines represent 95% of data, thick lines = IQR, dots = median
 ggplot() +
   geom_point(data = df, aes(x = Median, y = Model, col = Parameter), size = 4, position = position_dodge2(width = 0.5)) +
-  geom_linerange(data = df, aes(xmin = Q25, xmax = Q75, y = Model, col = Parameter), size = 2, position = position_dodge2(width = 0.5))+
-  geom_linerange(data = df, aes(xmin = Min2.5, xmax = Max97.5, y = Model, col = Parameter), size = 1, position = position_dodge2(width = 0.5)) +
+  geom_linerange(data = df, aes(xmin = Q25, xmax = Q75, y = Model, col = Parameter), linewidth = 2, position = position_dodge2(width = 0.5))+
+  geom_linerange(data = df, aes(xmin = Min2.5, xmax = Max97.5, y = Model, col = Parameter), linewidth = 1, position = position_dodge2(width = 0.5)) +
   geom_vline(xintercept = 0, col = "grey", linetype = "dashed") +
-  scale_color_brewer(palette = "Accent") +
+  scale_color_brewer(palette = "Set2") +
   scale_y_discrete(labels = c('Base','Encountering shoal','Forage dives', 'Sardine in diet', 'All')) +
   xlab("Net energy (kJ)") +
   theme_classic()
