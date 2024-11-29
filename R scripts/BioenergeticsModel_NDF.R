@@ -446,7 +446,7 @@ SM <- (3*10^-6) * SL^3.161
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
     TF = round(TDT*PFD)
-    NDF = round((alpha + beta*TF)*1.1)
+    NDF = round((alpha + beta*TF)*1.06)
     
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
@@ -491,13 +491,6 @@ SM <- (3*10^-6) * SL^3.161
   # Number anchovy caught when foraging on indivduals
     indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
-  # if we want to change PES up 10% (PES*1.1))
-    #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
-    #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
-  # if we want to change the number of forage dives by 10%
-    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
-  
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
   
@@ -513,10 +506,6 @@ SM <- (3*10^-6) * SL^3.161
     E.Balance1 = TEI - TEE - CE
     
         
-    ## Net energy after raising mean clutch size (in Kj)
-    E.BalanceM = TEI - TEE - (CE*CS)
-
-    
     ## Net energy after raising two chicks (in Kj)
     E.Balance2 = TEI - TEE - (CE*2)
 
@@ -545,7 +534,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2", 
                 "NDF", "APD","PES",
                 "FS", "PCS", "PCI", 
                 "BTF", "OBA")
@@ -563,6 +552,8 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
+(length(mod$sims.list$E.Balance1[mod$sims.list$E.Balance1>0])/length(mod$sims.list$E.Balance1))*100
+(length(mod$sims.list$E.Balance2[mod$sims.list$E.Balance2>0])/length(mod$sims.list$E.Balance2))*100
 
 
 NDF0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")

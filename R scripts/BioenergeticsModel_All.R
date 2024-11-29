@@ -87,7 +87,7 @@ SM <- (3*10^-6) * SL^3.161
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
     TF = round(TDT*PFD)
-    NDF = round((alpha + beta*TF)*1.1)
+    NDF = round((alpha + beta*TF)*1.06)
     
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
@@ -124,10 +124,10 @@ SM <- (3*10^-6) * SL^3.161
     FDEP = round(m.dep * NDF)
     
   # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * ((PES*1.1) * PCS) * FS)
+    shoals.A = ((FDEP) * ((PES*1.05) * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
+    indfish.A = ((FDEP) * ((1-(PES*1.05)) * PCI) * FS)
   
 
   

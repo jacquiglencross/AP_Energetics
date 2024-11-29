@@ -543,7 +543,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2", 
                 "NDF", "APD","PES",
                 "FS", "PCS", "PCI", 
                 "BTF", "OBA")
@@ -561,6 +561,8 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
+(length(mod$sims.list$E.Balance1[mod$sims.list$E.Balance1>0])/length(mod$sims.list$E.Balance1))*100
+(length(mod$sims.list$E.Balance2[mod$sims.list$E.Balance2>0])/length(mod$sims.list$E.Balance2))*100
 
 
 APD0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")

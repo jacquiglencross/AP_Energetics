@@ -483,18 +483,16 @@ SM <- (3*10^-6) * SL^3.161
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
     FAE = (SAE * (1-APD)) + (AAE * APD)  
-    #if we want to change APD down 10% (1-(APD*0.9))
-    #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
-    
+
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
     FDEP = round(m.dep * NDF)
     
   # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * ((PES*1.1) * PCS) * FS)
+    shoals.A = ((FDEP) * ((PES*1.05) * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
+    indfish.A = ((FDEP) * ((1-(PES*1.05)) * PCI) * FS)
   
 
   
@@ -545,7 +543,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0","E.Balance1", "E.BalanceM", "E.Balance2", 
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2", 
                 "NDF", "APD","PES",
                 "FS", "PCS", "PCI", 
                 "BTF", "OBA")
@@ -563,6 +561,8 @@ mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, mode
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
+(length(mod$sims.list$E.Balance1[mod$sims.list$E.Balance1>0])/length(mod$sims.list$E.Balance1))*100
+(length(mod$sims.list$E.Balance2[mod$sims.list$E.Balance2>0])/length(mod$sims.list$E.Balance2))*100
 
 
 PES0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
