@@ -554,14 +554,14 @@ inits <- function() list(
 ) 
 
 
-parameters <- c(#"E.Balance0","E.Balance1", "E.Balance2",
-                "PFD", "APD","PES",
-                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
-                "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
+parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
+                #"PFD", "APD","PES",
+                #"PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
+                #"PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
 
 
 # MCMC settings
-ni <- 250000
+ni <- 750000
 nt <- 1
 nb <- 50000
 nc <- 3
