@@ -455,12 +455,6 @@ SM <- (3*10^-6) * SL^3.161
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (NDF*1.1)
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/(PFD))
-    #NDS = NDA - NDF
     
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
@@ -487,8 +481,7 @@ SM <- (3*10^-6) * SL^3.161
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
     FAE = (SAE * (1-APD)) + (AAE * APD)  
-    #if we want to change APD down 10% (1-(APD*0.9))
-    #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
+
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
@@ -500,13 +493,7 @@ SM <- (3*10^-6) * SL^3.161
   # Number anchovy caught when foraging on indivduals
     indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
-  # if we want to change PES up 10% (PES*1.1))
-    #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
-    #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
-  # if we want to change the number of forage dives by 10%
-    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
-  
+
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
   
