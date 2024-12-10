@@ -561,9 +561,9 @@ parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
 
 
 # MCMC settings
-ni <- 10000
+ni <- 750000
 nt <- 1
-nb <- 1000
+nb <- 50000
 nc <- 3
 
 # Call JAGS from R
