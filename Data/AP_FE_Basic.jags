@@ -149,6 +149,24 @@ SM <- (3*10^-6) * SL^3.161
          
 
     ## Net energy without raising chicks(in Kj)
-    E.Balance0 = TEI - TEE   
+    E.Balance0 = TEI - TEE 
+    
+        
+    ## Net energy after raising one chick (in Kj)
+    E.Balance1 = TEI - TEE - CE
+    
+        
+    ## Net energy after raising mean clutch size (in Kj)
+    E.BalanceM = TEI - TEE - (CE*CS)
+
+    
+    ## Net energy after raising two chicks (in Kj)
+    E.Balance2 = TEI - TEE - (CE*2)
+
+
+
+
+################################################ 
+  
     } # end model
     
