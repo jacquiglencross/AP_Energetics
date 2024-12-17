@@ -1,5 +1,37 @@
 
 # Run after BioenergeticsModel code 
+## Bioenergetics model for foraging African penguins ##
+
+
+pacman::p_load(jagsUI, # wrapper to r2jags
+               MCMCvis, # for the whisker plot
+               HDInterval, # for highest posterior density intervals
+               EnvStats, # For truncated normal distribution
+               dplyr, tidyr, #data manipulation
+               ggplot2) # data visualisation
+
+conflicted::conflicts_prefer(dplyr::filter, stats::predict)
+
+setwd("Data/")
+
+
+pe_dat <- read.csv('df_energetics.csv', header = T)
+dd_dat <- read.csv('dive_data.csv', header = T)
+head(pe_dat)
+head(dd_dat)
+
+set.seed(1234)
+
+# Function to translate mean and sd of rates 
+#  into parameters of beta distributions
+beta.parameters <- function(x, sd.x){
+  u <- x*(1-x)/sd.x^2-1
+  alpha <- x*u
+  beta <- (1-x)*u
+  return(list(alpha = alpha, beta = beta))
+}
+##############################################
+
 ###############################
 ### Penguin - Input values: ###
 ###############################
@@ -29,7 +61,7 @@ sd.pm = pe_dat$PengMass[2]
 ### Assimilation efficiency (proportion) ###
 # mean and sd based on one value for adults from Nagy et al. 1984 
 # five values for growing chicks (0.736 to 0.793) from Table 2 of Cooper 1984
-m.ae = pe_dat$AssEff[1] # change to 0.75 and 0.779
+m.ae = pe_dat$AssEff[1]
 sd.ae = pe_dat$AssEff[2]
 a.ae = beta.parameters(m.ae,sd.ae)$alpha
 b.ae = beta.parameters(m.ae,sd.ae)$beta
@@ -71,7 +103,7 @@ rate.V =  m.V/(sd.V)^2
 # Probability that a prey capture attempt is successful
 # based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
 # N = 10 camera deployments
-m.fs = pe_dat$ForageSucc[1] # change to pe_dat$ForageSucc[3] and [4]
+m.fs = pe_dat$ForageSucc[1]
 sd.fs = pe_dat$ForageSucc[2]
 a.fs = beta.parameters(m.fs,sd.fs)$alpha
 b.fs = beta.parameters(m.fs,sd.fs)$beta
@@ -126,6 +158,9 @@ rate.fd = m.fd/(sd.fd)^2
 # N = 398 foraging trips.
 # Passed to JAGS for use in a binomial distribution with n = number of foraging dives on each iteration
 m.dep = pe_dat$PropDivesEncPrey[1]
+sd.dep = pe_dat$PropDivesEncPrey[2]
+a.dep = beta.parameters(m.dep,sd.dep)$alpha
+b.dep = beta.parameters(m.dep,sd.dep)$beta
 
 ### Proportion of time at sea in different behaviours ###
 # Here we assume the proportion of time spent in forage/search dives is the main
@@ -169,8 +204,13 @@ rate.nad = m.nad/(sd.nad)^2
 
 # Input values to derive the other proportions 
 m.ptrs = pe_dat$PropTimeSurface[1]
-m.ptt = pe_dat$PropTimeTravel[1]
-m.p.not.d = m.ptrs+m.ptt
+sd.ptrs = pe_dat$PropTimeSurface[2]
+a.ptrs = beta.parameters(m.ptrs,sd.ptrs)$alpha
+b.ptrs = beta.parameters(m.ptrs,sd.ptrs)$beta
+
+
+#m.ptt = pe_dat$PropTimeTravel[1]
+#m.p.not.d = m.ptrs+m.ptt
 
 # model
 #mod1 <- lm(NFD ~ TFT, data = dd_dat)
@@ -299,6 +339,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  a.APD = a.APD,b.APD = b.APD,
                  a.ae = a.ae, b.ae = b.ae,
                  m.dep=m.dep,
+                 a.dep = a.dep, b.dep = b.dep,
                  RMR.w = RMR.w, shape.FMR.s = shape.FMR.s, 
                  #FMR.s = m.FMR.s, # are these two right?####
                  FMR.l = m.FMR.l, shape.FMR.l = shape.FMR.l,
@@ -313,8 +354,9 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  a.ptad48 = a.ptad48, b.ptad48 = b.ptad48, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
-                 m.ptrs = m.ptrs,
-                 m.ptt = m.ptt, m.p.not.d = m.p.not.d,
+                 #m.ptrs = m.ptrs,
+                 a.ptrs = a.ptrs, b.ptrs = b.ptrs,
+                 #m.ptt = m.ptt, m.p.not.d = m.p.not.d,
                  shape.nad = shape.nad, rate.nad = rate.nad,
                  shape.md.f = shape.md.f, rate.md.f = rate.md.f,
                  min.md.f = min.md.f, max.md.f = max.md.f, 
@@ -350,8 +392,10 @@ PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be norma
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
+PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
@@ -390,10 +434,15 @@ SM <- (3*10^-6) * SL^3.161
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
+    
+    # Total dive time
     TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
+    # Calculate proportions of non-diving behaviours
+    PTAD = TDT/(TD*60)
+    PTT = 1 - PTAD - PTS
     
     # Resting on the sea surface 
-    ROS = ((TD*60 - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD*60*PTS)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -401,7 +450,7 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD*60 - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD*60 - TDT)*PTT*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
@@ -424,19 +473,12 @@ SM <- (3*10^-6) * SL^3.161
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (NDF*1.1)
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/(PFD))
-    #NDS = NDA - NDF
-    
+
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
 
     
- 
   
     # Energy costs of forage dives
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
@@ -455,13 +497,13 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)  
+    FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
     #if we want to change APD down 10% (1-(APD*0.9))
     #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
-    FDEP = round(m.dep * NDF)
+    FDEP = round(DEP * NDF)
     
   # Number anchovy caught when foraging in shoals
     shoals.A = ((FDEP) * (PES * PCS) * FS)
@@ -472,10 +514,7 @@ SM <- (3*10^-6) * SL^3.161
   # if we want to change PES up 10% (PES*1.1))
     #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
     #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
-  # if we want to change the number of forage dives by 10%
-    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
-  
+
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
   
@@ -523,10 +562,9 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
-#"PFD", "APD","PES",
-#"PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
-#"PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
+parameters <- c("E.Balance0",
+                "NDF", "APD","PES",
+                "PTS", "FS", "PCS", "PCI", "AE")
 
 
 # MCMC settings
@@ -537,5 +575,7 @@ nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
-
+saveRDS(mod, file = paste0("E:/Chapter 5 - Energetics/model_outputs/LSA_plusAPD.RDS"))
 print(mod, 5)
+
+
