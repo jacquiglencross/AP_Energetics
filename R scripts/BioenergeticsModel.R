@@ -573,10 +573,10 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0","E.Balance1", "E.Balance2","TEE")#,
-                #"PFD", "APD","PES",
-                #"PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
-                #"PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2",
+                "PFD", "APD","PES",
+                "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
+                "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "DEP", "PTS")
 
 
 # MCMC settings
@@ -813,6 +813,7 @@ alldives <- read.csv(paste0("E:/Chapter 5 - Energetics/Divestats.csv")) %>%
 
 chickenergy <- read.csv("E:/Chapter 5 - Energetics/chick_energy_Bouwhuis_etal.csv")
 
+dep <- read.csv("~/PhD/Github PhD chapters/AP_Energetics/Data/dives_encouter_prey.csv")
 
 
 # PLOTS ####
@@ -825,7 +826,7 @@ figa<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PM),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic()  
 
@@ -841,7 +842,7 @@ figb<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$TD24),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic()  
 
@@ -856,7 +857,7 @@ figc<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$TD48),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -871,7 +872,7 @@ figd<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$V),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -886,7 +887,7 @@ fige<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$FS),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -901,14 +902,14 @@ figf<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PCS),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
 ggsave(figf, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PreyCaptureShoal.png"), width = 3, height = 2)
 
 
-# Prey capture per dive when foraigng on a individual prey
+# Prey capture per dive when foraging on a individual prey
 figg<- ggplot() +
   geom_histogram(data = pcpd_ind, aes(no_preycap, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
@@ -917,7 +918,7 @@ figg<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PCI),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -933,7 +934,7 @@ figh<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PES),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -951,7 +952,7 @@ figi<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PTAD24),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -968,7 +969,7 @@ figj<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PTAD48),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -983,7 +984,7 @@ figk<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$NDA),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -998,7 +999,7 @@ figl<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$MDF),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -1013,7 +1014,7 @@ figm<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$MDS),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -1028,7 +1029,7 @@ fign<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$BTF),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
@@ -1044,26 +1045,41 @@ figo<- ggplot() +
     lwd = 1, 
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$OBA),
-               lwd = 1, 
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
 ggsave(figo, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ODBA.png"), width = 3, height = 2)
 
-# Chick energetic requirements 
+# Proportion of forage dives
 figp<- ggplot() +
-  geom_histogram(data = chickenergy, aes(energy, y = after_stat(density)), fill = "lightgrey") +
+  geom_histogram(data = numdives, aes(prop_forage, y = after_stat(density)), fill = "lightgrey") +
   stat_function(
-    fun = dunif, 
-    args = list(min.ce, max.ce), 
-    lwd = 1, 
+    fun = dbeta, 
+    args = list(a.pfd, b.pfd),
+    lwd = 1, linetype = "dashed",
     col = '#8B0A50') +
-  geom_density(aes(x = mod$sims.list$CE),
-               lwd = 1, 
+  geom_density(aes(x = mod$sims.list$PFD),
+               lwd = 1, linetype = "dashed",
                col = 'pink') +
   theme_classic() 
 
-ggsave(figp, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/ChickEnergy.png"), width = 3, height = 2)
+ggsave(figp, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PropDivesForage.png"), width = 3, height = 2)
+
+# Proportion of forage dives encountering prey
+figq<- ggplot() +
+  geom_histogram(data = dep, aes(pdep, y = after_stat(density)), fill = "lightgrey") +
+  stat_function(
+    fun = dbeta, 
+    args = list(a.dep, b.dep),
+    lwd = 1,
+    col = '#8B0A50') +
+  geom_density(aes(x = mod$sims.list$DEP),
+               lwd = 1, linetype = "dashed",
+               col = 'pink') +
+  theme_classic() 
+
+ggsave(figq, file = ("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/PropDivesEncounterPrey.png"), width = 3, height = 2)
 
 
 #END ####
