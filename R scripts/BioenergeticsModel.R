@@ -157,6 +157,10 @@ rate.fd = m.fd/(sd.fd)^2
 # N = 398 foraging trips.
 # Passed to JAGS for use in a binomial distribution with n = number of foraging dives on each iteration
 m.dep = pe_dat$PropDivesEncPrey[1]
+sd.dep = pe_dat$PropDivesEncPrey[2]
+a.dep = beta.parameters(m.dep,sd.dep)$alpha
+b.dep = beta.parameters(m.dep,sd.dep)$beta
+hist(rbeta(1000,a.dep,b.dep))
 
 ### Proportion of time at sea in different behaviours ###
 # Here we assume the proportion of time spent in forage/search dives is the main
@@ -200,8 +204,14 @@ rate.nad = m.nad/(sd.nad)^2
 
 # Input values to derive the other proportions 
 m.ptrs = pe_dat$PropTimeSurface[1]
-m.ptt = pe_dat$PropTimeTravel[1]
-m.p.not.d = m.ptrs+m.ptt
+sd.ptrs = pe_dat$PropTimeSurface[2]
+a.ptrs = beta.parameters(m.ptrs,sd.ptrs)$alpha
+b.ptrs = beta.parameters(m.ptrs,sd.ptrs)$beta
+hist(rbeta(1000, a.ptrs, b.ptrs))
+
+
+#m.ptt = pe_dat$PropTimeTravel[1]
+#m.p.not.d = m.ptrs+m.ptt
 
 # model
 #mod1 <- lm(NFD ~ TFT, data = dd_dat)
@@ -330,6 +340,7 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  a.APD = a.APD,b.APD = b.APD,
                  a.ae = a.ae, b.ae = b.ae,
                  m.dep=m.dep,
+                 a.dep = a.dep, b.dep = b.dep,
                  RMR.w = RMR.w, shape.FMR.s = shape.FMR.s, 
                  #FMR.s = m.FMR.s, # are these two right?####
                  FMR.l = m.FMR.l, shape.FMR.l = shape.FMR.l,
@@ -344,8 +355,9 @@ jags.data = list(shape.fd=shape.fd, rate.fd=rate.fd,
                  a.ptad48 = a.ptad48, b.ptad48 = b.ptad48, 
                  #a.ptfd = a.ptfd, b.ptfd = b.ptfd, min.ptfd = min.ptfd, max.ptfd = max.ptfd,
                  a.pfd = a.pfd, b.pfd = b.pfd, min.pfd=min.pfd, max.pfd=max.pfd,m.pfd=m.pfd,
-                 m.ptrs = m.ptrs,
-                 m.ptt = m.ptt, m.p.not.d = m.p.not.d,
+                 #m.ptrs = m.ptrs,
+                 a.ptrs = a.ptrs, b.ptrs = b.ptrs,
+                 #m.ptt = m.ptt, m.p.not.d = m.p.not.d,
                  shape.nad = shape.nad, rate.nad = rate.nad,
                  shape.md.f = shape.md.f, rate.md.f = rate.md.f,
                  min.md.f = min.md.f, max.md.f = max.md.f, 
@@ -381,8 +393,10 @@ PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be norma
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
+PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
@@ -421,10 +435,15 @@ SM <- (3*10^-6) * SL^3.161
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
+    
+    # Total dive time
     TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
+    # Calculate proportions of non-diving behaviours
+    PTAD = TDT/(TD*60)
+    PTT = 1 - PTAD - PTS
     
     # Resting on the sea surface 
-    ROS = ((TD*60 - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD*60*PTS)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -432,7 +451,7 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD*60 - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD*60 - TDT)*PTT*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
@@ -492,7 +511,7 @@ SM <- (3*10^-6) * SL^3.161
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
-    FDEP = round(m.dep * NDF)
+    FDEP = round(DEP * NDF)
     
   # Number anchovy caught when foraging in shoals
     shoals.A = ((FDEP) * (PES * PCS) * FS)
@@ -554,7 +573,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
+parameters <- c("E.Balance0","E.Balance1", "E.Balance2","TEE")#,
                 #"PFD", "APD","PES",
                 #"PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
                 #"PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")
@@ -568,7 +587,7 @@ nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
-
+saveRDS(mod, file = paste0("E:/Chapter 5 - Energetics/model_outputs/Base.RDS"))
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
 (length(mod$sims.list$E.Balance1[mod$sims.list$E.Balance1>0])/length(mod$sims.list$E.Balance1))*100

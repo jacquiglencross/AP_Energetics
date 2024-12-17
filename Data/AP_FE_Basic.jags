@@ -15,8 +15,10 @@ PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be norma
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
+PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
@@ -55,10 +57,15 @@ SM <- (3*10^-6) * SL^3.161
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
+    
+    # Total dive time
     TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
+    # Calculate proportions of non-diving behaviours
+    PTAD = TDT/(TD*60)
+    PTT = 1 - PTAD - PTS
     
     # Resting on the sea surface 
-    ROS = ((TD*60 - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD*60*PTS)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -66,7 +73,7 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD*60 - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD*60 - TDT)*PTT*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
@@ -84,18 +91,12 @@ SM <- (3*10^-6) * SL^3.161
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
     TF = round(TDT*PFD)
-    NDF = round(alpha + beta*TF)
+    NDF = round((alpha + beta*TF)*1.06)
     
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-    #if we want to increase PFD by 10% (NDF*1.1)
-    #TF = round(TDT*PFD)
-    #NDF = round(alpha + beta*TF)
-    
-    #NDA = round(NDF/(PFD))
-    #NDS = NDA - NDF
-    
+
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
@@ -120,27 +121,18 @@ SM <- (3*10^-6) * SL^3.161
   # Energy assimilated per sardine caught (SAE)
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
-    FAE = (SAE * (1-APD)) + (AAE * APD)  
-    #if we want to change APD down 10% (1-(APD*0.9))
-    #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
+    FAE = (SAE * (1-(APD*0.9))) + (AAE * (APD*0.9))  
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
-    FDEP = round(m.dep * NDF)
+    FDEP = round(DEP * NDF)
     
   # Number anchovy caught when foraging in shoals
-    shoals.A = ((FDEP) * (PES * PCS) * FS)
+    shoals.A = ((FDEP) * ((PES*1.05) * PCS) * FS)
   
   # Number anchovy caught when foraging on indivduals
-    indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
-  
-  # if we want to change PES up 10% (PES*1.1))
-    #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
-    #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
-  # if we want to change the number of forage dives by 10%
-    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
-    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
-  
+    indfish.A = ((FDEP) * ((1-(PES*1.05)) * PCI) * FS)
+
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
   
