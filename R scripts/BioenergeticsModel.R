@@ -1057,7 +1057,7 @@ figp<- ggplot() +
   stat_function(
     fun = dbeta, 
     args = list(a.pfd, b.pfd),
-    lwd = 1, linetype = "dashed",
+    lwd = 1,
     col = '#8B0A50') +
   geom_density(aes(x = mod$sims.list$PFD),
                lwd = 1, linetype = "dashed",
