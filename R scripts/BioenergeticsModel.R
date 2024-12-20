@@ -523,8 +523,10 @@ SM <- (3*10^-6) * SL^3.161
     
         
     ## Net energy after raising mean clutch size (in Kj)
-    E.BalanceM = TEI - TEE - (CE*CS)
+    #E.BalanceM = TEI - TEE - (CE*CS)
 
+    ## Net energy after mean chicks fledged per nest (in Kj)
+    E.BalanceM = TEI - TEE - (CE*0.809)
     
     ## Net energy after raising two chicks (in Kj)
     E.Balance2 = TEI - TEE - (CE*2)
@@ -554,7 +556,7 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
+parameters <- c("E.BalanceM")#,"E.Balance1", "E.Balance2",
                 #"PFD", "APD","PES",
                 #"PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
                 #"PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "CE")

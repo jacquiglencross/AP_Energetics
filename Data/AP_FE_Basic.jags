@@ -15,8 +15,10 @@ PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be norma
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
+PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
 PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
 MDF ~ dgamma(shape.md.f, rate.md.f)T(min.md.f, max.md.f) # Informative prior for maximum dive depths of forage dives - truncated gamma, truncated at the min and max observed depths (forage dives)
@@ -55,10 +57,15 @@ SM <- (3*10^-6) * SL^3.161
     # Resting in the colony (time spent attending chicks in a 48 hour period)
     RIC = (FMR.l*PM)*((two.d.min-TD)/(two.d.min/2))
     
+    
+    # Total dive time
     TDT = ifelse(TD*60 > 60000, TD * 60 * PTAD48, TD * 60 * PTAD24) # total dive time 
+    # Calculate proportions of non-diving behaviours
+    PTAD = TDT/(TD*60)
+    PTT = 1 - PTAD - PTS
     
     # Resting on the sea surface 
-    ROS = ((TD*60 - TDT)*(m.ptrs/m.p.not.d)*(RMR.w*PM))/1000
+    ROS = ((TD*60*PTS)*(RMR.w*PM))/1000
     
 
     # Energy costs of travelling at sea
@@ -66,7 +73,7 @@ SM <- (3*10^-6) * SL^3.161
     # taken from Luna-Jorquera & Culik (2000), derived from the congeneric Humboldt Penguin Spheniscus humboldti
     # where mass-specific power = 2.954 x v^3 - 6.354 x v^2 + 5.818 x v + RMR
     # v is based on travel speeds from GPS data (see above)
-    TAS = ((TD*60 - TDT)*(m.ptt/m.p.not.d)*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
+    TAS = ((TD*60 - TDT)*PTT*((2.954*V^3)-(6.354*V^2)+(5.818*V)+(RMR.w*PM)))/1000
     
     # Energy costs of foraging
     
@@ -126,7 +133,7 @@ SM <- (3*10^-6) * SL^3.161
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
-    FDEP = round(m.dep * NDF)
+    FDEP = round(DEP * NDF)
     
   # Number anchovy caught when foraging in shoals
     shoals.A = ((FDEP) * (PES * PCS) * FS)
@@ -149,6 +156,24 @@ SM <- (3*10^-6) * SL^3.161
          
 
     ## Net energy without raising chicks(in Kj)
-    E.Balance0 = TEI - TEE   
+    E.Balance0 = TEI - TEE 
+    
+        
+    ## Net energy after raising one chick (in Kj)
+    E.Balance1 = TEI - TEE - CE
+    
+        
+    ## Net energy after raising mean clutch size (in Kj)
+    E.BalanceM = TEI - TEE - (CE*CS)
+
+    
+    ## Net energy after raising two chicks (in Kj)
+    E.Balance2 = TEI - TEE - (CE*2)
+
+
+
+
+################################################ 
+  
     } # end model
     
