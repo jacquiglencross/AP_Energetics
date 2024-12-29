@@ -10,14 +10,14 @@ PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captu
 FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
 X ~ dunif(0,1)
 TD24 ~ dgamma(shape.td24, rate.td24)T(min.td,1440) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
-TD48 ~ dgamma(shape.td48, rate.td48)#T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+TD48 ~ dgamma(shape.td48, rate.td48)T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
 PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
-PFD ~ dbeta(a.pfd, b.pfd)#T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
