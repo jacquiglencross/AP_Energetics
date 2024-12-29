@@ -61,7 +61,7 @@ sd.pm = pe_dat$PengMass[2]
 ### Assimilation efficiency (proportion) ###
 # mean and sd based on one value for adults from Nagy et al. 1984 
 # five values for growing chicks (0.736 to 0.793) from Table 2 of Cooper 1984
-m.ae = pe_dat$AssEff[1] 
+m.ae = pe_dat$AssEff[1]
 sd.ae = pe_dat$AssEff[2]
 a.ae = beta.parameters(m.ae,sd.ae)$alpha
 b.ae = beta.parameters(m.ae,sd.ae)$beta
@@ -72,7 +72,7 @@ b.ae = beta.parameters(m.ae,sd.ae)$beta
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # Excluding n = 7 birds that foraged for more than 48 hrs
 # N = 262 complete foraging trips.
-m.td24 = pe_dat$TripDur24[1]  
+m.td24 = pe_dat$TripDur24[1]
 sd.td24 = pe_dat$TripDur24[2]
 min.td = pe_dat$TripDur24[3]
 max.td = pe_dat$TripDur48[4]
@@ -80,7 +80,7 @@ shape.td24 = ((m.td24)^2/(sd.td24)^2)
 rate.td24 =  m.td24/(sd.td24)^2
 
 
-m.td48 = pe_dat$TripDur48[1]  
+m.td48 = pe_dat$TripDur48[1]
 sd.td48 = pe_dat$TripDur48[2]
 shape.td48 = ((m.td48)^2/(sd.td48)^2)
 rate.td48 =  m.td48/(sd.td48)^2
@@ -94,7 +94,7 @@ p.td24 = 0.85
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # N = 222 foraging trips.
 # Gamma distributed
-m.V = pe_dat$SpeedTravel[4] 
+m.V = pe_dat$SpeedTravel[1]
 sd.V = pe_dat$SpeedTravel[2]
 shape.V = ((m.V)^2/(sd.V)^2)
 rate.V =  m.V/(sd.V)^2
@@ -103,7 +103,7 @@ rate.V =  m.V/(sd.V)^2
 # Probability that a prey capture attempt is successful
 # based on penguin-borne camera data from Robben Island, 2018, 2019, 2022 to 2024.
 # N = 10 camera deployments
-m.fs = pe_dat$ForageSucc[1]
+m.fs = pe_dat$ForageSucc[1] 
 sd.fs = pe_dat$ForageSucc[2]
 a.fs = beta.parameters(m.fs,sd.fs)$alpha
 b.fs = beta.parameters(m.fs,sd.fs)$beta
@@ -119,12 +119,12 @@ b.fs = beta.parameters(m.fs,sd.fs)$beta
 # N = 12 camera deployments (for individual fish)
 # This number differs between when targeting shoals/aggregations (s)
 # and when targeting individual (i) fish
-m.pc.s = pe_dat$PreyCapShoal[1]
+m.pc.s = pe_dat$PreyCapShoal[1] 
 sd.pc.s = pe_dat$PreyCapShoal[2]
 shape.pc.s = ((m.pc.s)^2/(sd.pc.s)^2)
 rate.pc.s =  m.pc.s/(sd.pc.s)^2
 
-m.pc.i = pe_dat$PreyCapInd[1]  
+m.pc.i = pe_dat$PreyCapInd[1]
 sd.pc.i = pe_dat$PreyCapInd[2]
 shape.pc.i = ((m.pc.i)^2/(sd.pc.i)^2)
 rate.pc.i = m.pc.i/(sd.pc.i)^2
@@ -161,6 +161,7 @@ m.dep = pe_dat$PropDivesEncPrey[1]
 sd.dep = pe_dat$PropDivesEncPrey[2]
 a.dep = beta.parameters(m.dep,sd.dep)$alpha
 b.dep = beta.parameters(m.dep,sd.dep)$beta
+#hist(rbeta(1000,a.dep,b.dep))
 
 ### Proportion of time at sea in different behaviours ###
 # Here we assume the proportion of time spent in forage/search dives is the main
@@ -170,7 +171,7 @@ b.dep = beta.parameters(m.dep,sd.dep)$beta
 # Based on TDR (time-depth recorder) and GPS data from 
 # Robben Island and Dassen Island 2008 to 2019, and 2022 to 2024. 
 # N = 212 foraging trips.
-m.ptad24 = pe_dat$PropTimeAllDives24[1] # Proportion of time diving (U- and V-shaped dives)
+m.ptad24 = pe_dat$PropTimeAllDives24[1]  # Proportion of time diving (U- and V-shaped dives)
 sd.ptad24 = pe_dat$PropTimeAllDives24[2]
 a.ptad24 = beta.parameters(m.ptad24,sd.ptad24)$alpha
 b.ptad24 = beta.parameters(m.ptad24,sd.ptad24)$beta
@@ -207,6 +208,7 @@ m.ptrs = pe_dat$PropTimeSurface[1]
 sd.ptrs = pe_dat$PropTimeSurface[2]
 a.ptrs = beta.parameters(m.ptrs,sd.ptrs)$alpha
 b.ptrs = beta.parameters(m.ptrs,sd.ptrs)$beta
+#hist(rbeta(1000, a.ptrs, b.ptrs))
 
 
 #m.ptt = pe_dat$PropTimeTravel[1]
@@ -237,8 +239,8 @@ max.md.s = pe_dat$DepthSearch[4]
 shape.md.s = ((m.md.s)^2/(sd.md.s)^2) 
 rate.md.s = m.md.s/(sd.md.s)^2
 
-#357 foraging trips
-m.btf = pe_dat$BotttimForage[1]  # Time spent in the bottom section of the dive for forage dives
+#357 foraging trips #here####
+m.btf = pe_dat$BotttimForage[1] # Time spent in the bottom section of the dive for forage dives
 sd.btf = pe_dat$BotttimForage[2]
 min.btf = pe_dat$BotttimForage[3]
 max.btf = pe_dat$BotttimForage[4]
@@ -275,7 +277,7 @@ max.cs = pe_dat$ClutchSize[4]
 ### Fish - Input values: ###
 ############################
 # calorific content of anchovy
-m.AEC = pe_dat$AnchEnergeticCont[1] 
+m.AEC = pe_dat$AnchEnergeticCont[1]
 sd.AEC = pe_dat$AnchEnergeticCont[2]
 min.AEC = pe_dat$AnchEnergeticCont[3]
 max.AEC = pe_dat$AnchEnergeticCont[4]
@@ -289,7 +291,7 @@ max.AL = 169 # from Randall and Randall 1986, Biological Conservation
 sd.AL <- (((max.AL-m.AL)/4)+((m.AL-min.AL)/4))/2 # # derive the variance based on the central limit theorm
 
 # calorific content of sardine
-m.SEC = pe_dat$SardEnergeticCont[1] 
+m.SEC = pe_dat$SardEnergeticCont[1]
 sd.SEC = pe_dat$SardEnergeticCont[2]
 min.SEC = pe_dat$SardEnergeticCont[3]
 max.SEC = pe_dat$SardEnergeticCont[4]
@@ -297,7 +299,7 @@ max.SEC = pe_dat$SardEnergeticCont[4]
 # sardine length (in mm) data (based on sardine in penguin diet)
 # to be converted to mass data in the model using a length-weight relationship
 # (3*10^-6) * L^3.161 from Randall and Randall 1986
-m.SL = 132.5   # Based on the mid point of the size range in Randall and Randall 1986
+m.SL = 132.5  # Based on the mid point of the size range in Randall and Randall 1986
 min.SL = 43  # from Randall and Randall 1986
 max.SL = 222 # from Randall and Randall 1986
 sd.SL <- (((max.SL-m.SL)/4)+((m.SL-min.SL)/4))/2 # # derive the variance based on the central limit theorm
@@ -305,8 +307,8 @@ sd.SL <- (((max.SL-m.SL)/4)+((m.SL-min.SL)/4))/2 # # derive the variance based o
 # Ratio of anchovy to sardine in the diet
 # based on 1989 to 2009 diet sampling at Robben Island, Sherley et al. 2013
 # Assumes that sardine + anchovy = 100% of the diet.
-m.APD = pe_dat$PropAnchDiet[1]
-sd.APD = pe_dat$PropAnchDiet[2] 
+m.APD = pe_dat$PropAnchDiet[1] 
+sd.APD = pe_dat$PropAnchDiet[2]
 a.APD = beta.parameters(m.APD,sd.APD)$alpha
 b.APD = beta.parameters(m.APD,sd.APD)$beta
 
@@ -387,14 +389,14 @@ PCI ~ dgamma(shape.pc.i, rate.pc.i) # Informative prior for number of prey captu
 FS ~ dbeta(a.fs, b.fs) # Informative prior for foraging success probability
 X ~ dunif(0,1)
 TD24 ~ dgamma(shape.td24, rate.td24)T(min.td,1440) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
-TD48 ~ dgamma(shape.td48, rate.td48)T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
+TD48 ~ dgamma(shape.td48, rate.td48)#T(1441,max.td) # Informative prior for trip duration - truncated gamma, truncated at the min and max observed trip durations
 PM ~ dnorm(m.pm,p.pm) # Informative prior for penguin mass (assummed to be normally distributed)
 p.pm <- 1/pow(sd.pm,2)
 PTAD24 ~ dbeta(a.ptad24, b.ptad24) # Informative prior for proportion of time at sea spent in all divesT(0.1,0.6)
 PTAD48 ~ dbeta(a.ptad48, b.ptad48)# Informative prior for proportion of time at sea spent in all divesT(0.03,0.25) 
 PTS ~ dbeta(a.ptrs, b.ptrs)
 #PTFD ~ dbeta(a.ptfd, b.ptfd)T(min.ptfd,max.ptfd) # Informative prior for proportion of time at sea spent in forage dives - truncated
-PFD ~ dbeta(a.pfd, b.pfd)T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
+PFD ~ dbeta(a.pfd, b.pfd)#T(min.pfd,max.pfd) # Informative prior for proportion of dives classed as forage dives
 DEP ~ dbeta(a.dep, b.dep)
 #NAD ~ dgamma(shape.nad, rate.nad) # Informative prior for the number of dives 
 V ~ dgamma(shape.V, rate.V) # Informative prior for travel speeds at sea
@@ -420,7 +422,7 @@ p.SL <- 1/pow(sd.SL,2)
 # Assimilation efficency (assumed the same for sardine and anchovy)
 AE ~ dbeta(a.ae, b.ae)
 # Proportion of anchovy in the diet
-APD =1#~ dbeta(a.APD, b.APD)
+APD ~ dbeta(a.APD, b.APD)
 
 ############ Convert fish length info to mass distribution ############
 AM <- (6*10^-6) * AL^2.992
@@ -473,17 +475,24 @@ SM <- (3*10^-6) * SL^3.161
     NDA = round(NDF/PFD)
     NDS = NDA - NDF
     
-
+    #if we want to increase PFD by 10% (NDF*1.1)
+    #TF = round(TDT*PFD)
+    #NDF = round(alpha + beta*TF)
+    
+    #NDA = round(NDF/(PFD))
+    #NDS = NDA - NDF
+    
     # For every dive for NDS (number of search dives) pick a value of maximum depth (search dives), plug it into the equation
     # taken from Wilson et al (2010), derived from the congeneric Magellanic Penguin
     ESD = NDS * ((2604.9* log(MDS) - 5146.8)/1000) # energy spent doing search dives
 
     
+ 
   
     # Energy costs of forage dives
     # For every dive for NFD (number of forage dives) pick a value of maximum depth (forage dives), ODBA and bottom time (BTF)
     # taken from two equations in Wilson et al (2010), derived from the congeneric Magellanic Penguin
-    EFD = NDF * (((2604.9* log(MDF) - 5146.8) + (((117.7 * OBA) + 22) * BTF)) /1000) # energy spent doing forage dives
+    EFD = NDF * (((2604.9* log(MDF) - 5146.8) + ((117.7 * OBA) + 22) * BTF) /1000) # energy spent doing forage dives
 
     
     # Total Energy expended 
@@ -498,7 +507,8 @@ SM <- (3*10^-6) * SL^3.161
     SAE = (SEC * SM * AE)
   # Energy assimilated per fish caught
     FAE = (SAE * (1-APD)) + (AAE * APD)  
-  
+    #if we want to change APD down 10% (1-(APD*0.9))
+    #FAE = (SAE * (1-(APD*1.1))) + (AAE * (APD*1.1))  
     
   # Number of foraging dives that encounter prey
     #FDEP ~ dbin(m.dep, round(mean(FD))) # OLD - DELETE?
@@ -510,7 +520,13 @@ SM <- (3*10^-6) * SL^3.161
   # Number anchovy caught when foraging on indivduals
     indfish.A = ((FDEP) * ((1-PES) * PCI) * FS)
   
-
+  # if we want to change PES up 10% (PES*1.1))
+    #shoals.A = (FDEP * ((PES*1.1) * PCS) * FS)
+    #indfish.A = ((FDEP) * ((1-(PES*1.1)) * PCI) * FS)
+  # if we want to change the number of forage dives by 10%
+    #shoals.A = ((FDEP*1.1) * ((PES) * PCS) * FS)
+    #indfish.A = ((FDEP*1.1) * ((1-(PES)) * PCI) * FS)
+  
   # Total Fish Caught (number)
     TFC = shoals.A + indfish.A
   
@@ -558,12 +574,10 @@ inits <- function() list(
 ) 
 
 
-parameters <- c("E.Balance0")#,
-               # "OBA", "AE", "PCI", "PCS", "AEC", "SEC",
-              #  "AL", "SL", "PM", "PTAD24", "PTAD48", "APD",
-              #  "PFD", "DEP", "PTS", "PES","FS", "BTF",
-              #  "TD24", "TD48", "V", "MDF", "MDS")
-
+parameters <- c("E.Balance0")#,"E.Balance1", "E.Balance2",
+               # "PFD", "APD","PES",
+               # "PM", "TD24", "TD48", "V", "FS", "PCS", "PCI", "PTAD24", 
+               # "PTAD48", "NDA", "MDF", "MDS", "BTF", "OBA", "DEP", "PTS")
 
 
 # MCMC settings
@@ -574,7 +588,7 @@ nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
-saveRDS(mod, file = paste0("D:/Chapter 5 - Energetics/model_outputs/LSA_APD_max.RDS"))
+#saveRDS(mod, file = paste0("D:/Chapter 5 - Energetics/model_outputs/LSA_MDS_min.RDS"))
 print(mod, 5)
 
 #beepr::beep(5)
