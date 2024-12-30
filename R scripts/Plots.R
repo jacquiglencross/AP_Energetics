@@ -23,12 +23,13 @@ df <- rbind(APD, PES, NDF, base, all) %>%
 
 # Plot showing the distribution of net energy for the different models and for penguins producing no chicks, 1 chick, or two chicks
 # thin lines represent 95% of data, thick lines = IQR, dots = median
+pal <- c("#CB254B","#86C6B3", "#FFB37C")
 ggplot() +
   geom_point(data = df, aes(x = Median, y = Model, col = Parameter), size = 4, position = position_dodge2(width = 0.5)) +
   geom_linerange(data = df, aes(xmin = Q25, xmax = Q75, y = Model, col = Parameter), linewidth = 2, position = position_dodge2(width = 0.5))+
   geom_linerange(data = df, aes(xmin = Min2.5, xmax = Max97.5, y = Model, col = Parameter), linewidth = 1, position = position_dodge2(width = 0.5)) +
   geom_vline(xintercept = 0, col = "grey", linetype = "dashed") +
-  scale_color_brewer(palette = "Set2") +
+  scale_colour_manual(values = pal) +
   scale_y_discrete(labels = c('Base','Encountering shoal','Forage dives', 'Sardine in diet', 'All')) +
   xlab("Net energy (kJ)") +
   theme_classic()
