@@ -588,7 +588,7 @@ nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
-#saveRDS(mod, file = paste0("D:/Chapter 5 - Energetics/model_outputs/LSA_MDS_min.RDS"))
+#saveRDS(mod, file = paste0("D:/Chapter 5 - Energetics/model_outputs/LSA_Sardine_max.RDS"))
 print(mod, 5)
 
 #beepr::beep(5)
