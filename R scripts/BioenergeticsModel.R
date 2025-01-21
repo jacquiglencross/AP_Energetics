@@ -608,13 +608,13 @@ dfsum <- df %>%
   group_by(Parameter) %>%
   summarise(Median = median(value),
             Mean = mean(value),
-            Min2.5 = quantile(value, probs = 0.025),
-            Max97.5 = quantile(value, probs = 0.975),
-            Q25 = quantile(value, probs = 0.25),
-            Q75 = quantile(value, probs = 0.75))
+            Min2.5 = hdi(value, credMass = 0.95)[1],
+            Max97.5 = hdi(value, probs = 0.95)[2],
+            Q25 = hdi(value, credMass = 0.5)[1],
+            Q75 = hdi(value, credMass = 0.5)[2])
 saveRDS(dfsum, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
 ggplot() +
-  geom_point(data = dfsum, aes(x = Mean, y = Parameter), size = 4) +
+  geom_point(data = dfsum, aes(x = Median, y = Parameter), size = 4) +
   geom_segment(data = dfsum, aes(x = Q25, xend = Q75, y = Parameter, yend = Parameter), size = 2)+
   geom_segment(data = dfsum, aes(x = Min2.5, xend = Max97.5, y = Parameter, yend = Parameter), size = 1) +
   geom_vline(xintercept = 0, col = "grey", linetype = "dashed") +
