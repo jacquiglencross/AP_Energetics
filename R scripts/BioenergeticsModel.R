@@ -612,7 +612,7 @@ dfsum <- df %>%
             Max97.5 = hdi(value, probs = 0.95)[2],
             Q25 = hdi(value, credMass = 0.5)[1],
             Q75 = hdi(value, credMass = 0.5)[2])
-saveRDS(dfsum, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
+saveRDS(df, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
 ggplot() +
   geom_point(data = dfsum, aes(x = Median, y = Parameter), size = 4) +
   geom_segment(data = dfsum, aes(x = Q25, xend = Q75, y = Parameter, yend = Parameter), size = 2)+
