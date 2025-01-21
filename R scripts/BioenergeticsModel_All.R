@@ -464,10 +464,10 @@ SM <- (3*10^-6) * SL^3.161
       sigma.nfd ~ dunif(0, 100) # standard deviation
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    TF = round(TDT*PFD)
-    NDF = round((alpha + beta*TF)*1.06)
+    TF = round(TDT*(PFD*1.05))
+    NDF = round((alpha + beta*TF))
     
-    NDA = round(NDF/PFD)
+    NDA = round(NDF/(PFD*1.05))
     NDS = NDA - NDF
     
 

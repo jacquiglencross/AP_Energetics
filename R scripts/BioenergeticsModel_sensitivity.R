@@ -61,7 +61,7 @@ sd.pm = pe_dat$PengMass[2]
 ### Assimilation efficiency (proportion) ###
 # mean and sd based on one value for adults from Nagy et al. 1984 
 # five values for growing chicks (0.736 to 0.793) from Table 2 of Cooper 1984
-m.ae = pe_dat$AssEff[1]
+m.ae = pe_dat$AssEff[1] 
 sd.ae = pe_dat$AssEff[2]
 a.ae = beta.parameters(m.ae,sd.ae)$alpha
 b.ae = beta.parameters(m.ae,sd.ae)$beta

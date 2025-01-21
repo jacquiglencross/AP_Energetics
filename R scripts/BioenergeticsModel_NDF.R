@@ -466,10 +466,10 @@ SM <- (3*10^-6) * SL^3.161
       sigma.nfd ~ dunif(0, 100) # standard deviation
 	    tau.nfd <- 1/pow(sigma.nfd,2)
     
-    TF = round(TDT*PFD)
-    NDF = round((alpha + beta*TF)*1.06)
+    TF = round(TDT*(PFD*1.05))
+    NDF = round((alpha + beta*TF))
     
-    NDA = round(NDF/PFD)
+    NDA = round(NDF/(PFD*1.05))
     NDS = NDA - NDF
     
 
@@ -573,7 +573,7 @@ nc <- 3
 
 # Call JAGS from R
 mod <- jags(data=jags.data, inits=inits, parallel=T, parameters=parameters, model="AP_FE_Basic.jags", n.chains = nc, n.thin = nt, n.iter = ni, n.burnin = nb, DIC = F)
-saveRDS(mod, file = paste0("E:/Chapter 5 - Energetics/model_outputs/NDF.RDS"))
+saveRDS(mod, file = paste0("E:/Chapter 5 - Energetics/model_outputs/PFD.RDS"))
 
 print(mod, 5)
 (length(mod$sims.list$E.Balance0[mod$sims.list$E.Balance0>0])/length(mod$sims.list$E.Balance0))*100
@@ -594,4 +594,4 @@ dfsum <- df %>%
             Max97.5 = quantile(value, probs = 0.975),
             Q25 = quantile(value, probs = 0.25),
             Q75 = quantile(value, probs = 0.75))
-saveRDS(dfsum, file = paste0("~/PhD/Energetics model/NDFmodelOutput.RDS"))
+saveRDS(dfsum, file = paste0("~/PhD/Energetics model/PFDmodelOutput.RDS"))
