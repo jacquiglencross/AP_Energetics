@@ -49,3 +49,8 @@ ggplot() +
 fig  
 
 ggsave(fig, file = paste0("~/PhD/Thesis/Chapter 4 energy expenditure/Figures/full_wmeans.png"), width = 8, height = 4)
+
+
+# use his code to zoom in 
+
+#  facet_zoom(ylim = c(0, 10), zoom.data = ifelse(a <= 10, NA, FALSE))
