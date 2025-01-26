@@ -582,6 +582,7 @@ print(mod, 5)
 
 
 
+mod<- readRDS(file = paste0("E:/Chapter 5 - Energetics/model_outputs/ALL.RDS"))
 
 all0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
 all1 <- data.frame(value = mod$sims.list$E.Balance1,  Parameter = "OneChick")
@@ -590,10 +591,11 @@ all2 <- data.frame(value = mod$sims.list$E.Balance2,  Parameter = "TwoChicks")
 df <- rbind(all0, all1, all2)
 dfsum <- df %>%
   group_by(Parameter) %>%
+  group_by(Parameter) %>%
   summarise(Median = median(value),
             Mean = mean(value),
-            Min2.5 = quantile(value, probs = 0.025),
-            Max97.5 = quantile(value, probs = 0.975),
-            Q25 = quantile(value, probs = 0.25),
-            Q75 = quantile(value, probs = 0.75))
+            Min2.5 = hdi(value,  0.95)[1],
+            Max97.5 = hdi(value, 0.95)[2],
+            Q25 = hdi(value,  0.5)[1],
+            Q75 = hdi(value, 0.5)[2])
 saveRDS(dfsum, file = paste0("~/PhD/Energetics model/allmodelOutput.RDS"))

@@ -598,6 +598,7 @@ plot(density(mod$sims.list$FDEP))
 plot(density(mod$sims.list$FDEP2))
 
 hist(dd_dat$NFD)
+mod<- readRDS(file = paste0("E:/Chapter 5 - Energetics/model_outputs/base.RDS"))
 
 base0 <- data.frame(value = mod$sims.list$E.Balance0, Parameter = "NoChicks")
 base1 <- data.frame(value = mod$sims.list$E.Balance1,  Parameter = "OneChick")
@@ -608,11 +609,11 @@ dfsum <- df %>%
   group_by(Parameter) %>%
   summarise(Median = median(value),
             Mean = mean(value),
-            Min2.5 = hdi(value, credMass = 0.95)[1],
-            Max97.5 = hdi(value, probs = 0.95)[2],
-            Q25 = hdi(value, credMass = 0.5)[1],
-            Q75 = hdi(value, credMass = 0.5)[2])
-saveRDS(df, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
+            Min2.5 = hdi(value,  0.95)[1],
+            Max97.5 = hdi(value, 0.95)[2],
+            Q25 = hdi(value,  0.5)[1],
+            Q75 = hdi(value, 0.5)[2])
+saveRDS(dfsum, file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))
 ggplot() +
   geom_point(data = dfsum, aes(x = Median, y = Parameter), size = 4) +
   geom_segment(data = dfsum, aes(x = Q25, xend = Q75, y = Parameter, yend = Parameter), size = 2)+

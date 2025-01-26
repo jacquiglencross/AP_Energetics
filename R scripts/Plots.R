@@ -3,7 +3,7 @@
 
 
 pacman::p_load(dplyr, tidyr, #data manipulation
-               ggplot2) # data visualisation
+               ggplot2, ggdist) # data visualisation
 
 conflicted::conflicts_prefer(dplyr::filter, stats::predict)
 
@@ -15,8 +15,7 @@ NDF <- readRDS(file = paste0("~/PhD/Energetics model/NDFmodelOutput.RDS"))%>%
   mutate(Model = "NDF")
 base <- readRDS(file = paste0("~/PhD/Energetics model/basemodelOutput.RDS"))%>%
   mutate(Model = "Base") %>%
-  mutate(Parameter = factor(Parameter, levels = c("NoChicks", "OneChick","TwoChicks"))) 
-df <- base %>%
+  mutate(Parameter = factor(Parameter, levels = c("NoChicks", "OneChick","TwoChicks"))) %>%
   group_by(Parameter, Model) %>%
   summarise(Median = median(value),
             Mean = mean(value),
@@ -24,6 +23,7 @@ df <- base %>%
             Max97.5 = hdi(value, probs = 0.95)[2],
             Q25 = hdi(value, credMass = 0.5)[1],
             Q75 = hdi(value, credMass = 0.5)[2])
+
 all <- readRDS(file = paste0("~/PhD/Energetics model/allmodelOutput.RDS"))%>%
   mutate(Model = "All")
 
@@ -39,13 +39,13 @@ ggplot() +
   geom_point(data = df, aes(x = Median, y = Model, col = Parameter), size = 4, position = position_dodge2(width = 1.5, reverse = TRUE)) +
   geom_linerange(data = df, aes(xmin = Q25, xmax = Q75, y = Model, col = Parameter), linewidth = 2, position = position_dodge2(width = 1.5, reverse = TRUE))+
   geom_linerange(data = df, aes(xmin = Min2.5, xmax = Max97.5, y = Model, col = Parameter), linewidth = 1, position = position_dodge2(width = 1.5, reverse = TRUE)) +
-  stat_halfeye(data = base, aes(x = value, y = Model, fill = Parameter), alpha = 0.5, .width = 0, point_colour = NA, position = "dodgejust")+
+  #stat_halfeye(data = base, aes(x = value, y = Model, fill = Parameter, col = Parameter), alpha = 0.5, position = "dodgejust")+# .width = 0, point_colour = NA, 
   #facet_grid(~ Parameter) + 
   xlim(-10000,30000) +#)+
   geom_vline(xintercept = 0, col = "darkgrey", linetype = "dashed") +
   scale_fill_manual(values = pal) +
   scale_colour_manual(values = pal) +
-  #scale_y_discrete(labels = c('All', 'Sardine in diet','Forage dives','Encountering shoal', 'Base')) +
+  scale_y_discrete(labels = c('All', 'Sardine in diet','Forage dives','Encountering shoal', 'Base')) +
   xlab("Net energy (kJ)") +
   theme_classic() + 
   theme(text = element_text(size = 15),
