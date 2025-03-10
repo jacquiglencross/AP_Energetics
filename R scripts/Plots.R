@@ -39,7 +39,7 @@ ggplot() +
   geom_vline(xintercept = 0, col = "darkgrey", linetype = "dashed") +
   scale_fill_manual(values = pal) +
   scale_colour_manual(values = pal) +
-  scale_y_discrete(labels = c('Model 5', 'Model 4','Model 3','Model 2', 'Model 1')) +
+  scale_y_discrete(labels = 'Model 5') +#c('Model 5', 'Model 4','Model 3','Model 2', 'Model 1')) +
   xlab("Net energy (kJ)") +
   theme_classic() + 
   theme(text = element_text(size = 15),
