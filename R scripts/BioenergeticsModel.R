@@ -495,7 +495,7 @@ SM <- (3*10^-6) * SL^3.161
 
     
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD
+    TEE = (RIC + ROS + TAS + ESD + EFD) * 2
 
     
     
@@ -530,7 +530,7 @@ SM <- (3*10^-6) * SL^3.161
     TFC = shoals.A + indfish.A
   
   # Total Energy in (kj)
-    TEI = TFC * FAE
+    TEI = (TFC * FAE) * 2
          
 
     ## Net energy without raising chicks(in Kj)
