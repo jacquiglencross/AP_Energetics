@@ -485,7 +485,7 @@ SM <- (3*10^-6) * SL^3.161
 
     
     # Total Energy expended 
-    TEE = RIC + ROS + TAS + ESD + EFD
+    TEE = (RIC + ROS + TAS + ESD + EFD) *2
 
     
     
@@ -511,7 +511,7 @@ SM <- (3*10^-6) * SL^3.161
     TFC = shoals.A + indfish.A
   
   # Total Energy in (kj)
-    TEI = TFC * FAE
+    TEI = (TFC * FAE) *2
          
 
     ## Net energy without raising chicks(in Kj)
@@ -594,6 +594,7 @@ dfsum <- df %>%
   group_by(Parameter) %>%
   summarise(Median = median(value),
             Mean = mean(value),
+            SD = sd(value),
             Min2.5 = hdi(value,  0.95)[1],
             Max97.5 = hdi(value, 0.95)[2],
             Q25 = hdi(value,  0.5)[1],
