@@ -609,6 +609,7 @@ dfsum <- df %>%
   group_by(Parameter) %>%
   summarise(Median = median(value),
             Mean = mean(value),
+            SD = sd(value),
             Min2.5 = hdi(value,  0.95)[1],
             Max97.5 = hdi(value, 0.95)[2],
             Q25 = hdi(value,  0.5)[1],
@@ -622,23 +623,6 @@ ggplot() +
   theme_classic()
 
 
-basefull <- data.frame(mod$sims.list)
-dfsum <- basefull %>% 
-  gather %>% 
-  group_by(key) %>%
-  summarize(mean_val = mean(value), 
-            q2.5 = quantile(value, probs = .025),
-            q97.5 = quantile(value, probs = .975),
-            q25 = quantile(value, probs = .25),
-            q75 = quantile(value, probs = .75))
-df <- dfsum %>%
-  filter(key == "APD")
-ggplot() +
-  geom_point(data = df, aes(x = mean_val, y = 1), size = 4) +
-  geom_segment(data = df, aes(x = q25, xend = q75, y = 1, yend = 1), size = 2)+
-  geom_segment(data = df, aes(x = q2.5, xend = q97.5, y = 1, yend = 1), size = 1) +
- # geom_vline(xintercept = 0, col = "grey", linetype = "dashed") +
-  theme_classic() 
 
 
 # Simple calculation based on values in Passuni et al. 2021 (https://doi.org/10.2989/1814232X.2021.1987984), which are derived from
